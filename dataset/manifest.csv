@@ -1,0 +1,103 @@
+source_archive,source_entry,category,split,object_group,dataset_path,status,converted_from,exclusion_reason,visual_reviewed
+Battries:cells.zip,26700-Battery-Cell.jpg,Cells and Batteries,train,cells-stock-26700-Battery-Cell.jpg,dataset/train/Cells and Batteries/26700-Battery-Cell.jpg,included,,,yes
+Battries:cells.zip,images-1.jpg,Cells and Batteries,validation,cells-stock-images-1.jpg,dataset/validation/Cells and Batteries/images-1.jpg,included,,,yes
+Battries:cells.zip,images-2.jpg,Cells and Batteries,validation,cells-stock-images-2.jpg,dataset/validation/Cells and Batteries/images-2.jpg,included,,,yes
+Battries:cells.zip,images-3.jpg,Cells and Batteries,validation,cells-stock-images-3.jpg,dataset/validation/Cells and Batteries/images-3.jpg,included,,,yes
+Battries:cells.zip,images-4.jpg,Cells and Batteries,test,cells-stock-images-4.jpg,dataset/test/Cells and Batteries/images-4.jpg,included,,,yes
+Battries:cells.zip,images-5.jpg,Cells and Batteries,test,cells-stock-images-5.jpg,dataset/test/Cells and Batteries/images-5.jpg,included,,,yes
+Battries:cells.zip,images-6.jpg,Cells and Batteries,train,cells-stock-images-6.jpg,dataset/train/Cells and Batteries/images-6.jpg,included,,,yes
+Battries:cells.zip,images-7.jpg,Cells and Batteries,train,cells-stock-images-7.jpg,dataset/train/Cells and Batteries/images-7.jpg,included,,,yes
+Battries:cells.zip,images-8.jpg,Cells and Batteries,train,cells-stock-images-8.jpg,dataset/train/Cells and Batteries/images-8.jpg,included,,,yes
+Battries:cells.zip,images.jpg,Cells and Batteries,train,cells-stock-images.jpg,dataset/train/Cells and Batteries/images.jpg,included,,,yes
+Battries:cells.zip,WhatsApp Image 2026-12-18 at 00.05.29.jpeg,Cells and Batteries,train,cells-wa-9v,dataset/train/Cells and Batteries/WhatsApp Image 2026-12-18 at 00.05.29.jpeg,included,,,yes
+Battries:cells.zip,WhatsApp Image 2026-12-18 at 00.05.51.jpeg,Cells and Batteries,train,cells-wa-9v,dataset/train/Cells and Batteries/WhatsApp Image 2026-12-18 at 00.05.51.jpeg,included,,,yes
+Battries:cells.zip,WhatsApp Image 2026-12-18 at 00.06.12.jpeg,Cells and Batteries,test,cells-wa-blue-cell,dataset/test/Cells and Batteries/WhatsApp Image 2026-12-18 at 00.06.12.jpeg,included,,,yes
+Battries:cells.zip,WhatsApp Image 2026-12-18 at 00.06.46.jpeg,Cells and Batteries,train,cells-wa-duracell-aa,dataset/train/Cells and Batteries/WhatsApp Image 2026-12-18 at 00.06.46.jpeg,included,,,yes
+Battries:cells.zip,WhatsApp Image 2026-12-18 at 00.06.54.jpeg,Cells and Batteries,train,cells-wa-duracell-aa,dataset/train/Cells and Batteries/WhatsApp Image 2026-12-18 at 00.06.54.jpeg,included,,,yes
+Battries:cells.zip,WhatsApp Image 2026-12-18 at 00.07.05.jpeg,Cells and Batteries,train,cells-wa-duracell-aa,dataset/train/Cells and Batteries/WhatsApp Image 2026-12-18 at 00.07.05.jpeg,included,,,yes
+Battries:cells.zip,WhatsApp Image 2026-12-18 at 00.07.19.jpeg,Cells and Batteries,train,cells-wa-blue-red-cell,dataset/train/Cells and Batteries/WhatsApp Image 2026-12-18 at 00.07.19.jpeg,included,,,yes
+Battries:cells.zip,WhatsApp Image 2026-12-18 at 00.07.37.jpeg,Cells and Batteries,train,cells-wa-blue-red-cell,dataset/train/Cells and Batteries/WhatsApp Image 2026-12-18 at 00.07.37.jpeg,included,,,yes
+Battries:cells.zip,WhatsApp Image 2026-12-18 at 00.07.50.jpeg,Cells and Batteries,train,cells-wa-battery-pack,dataset/train/Cells and Batteries/WhatsApp Image 2026-12-18 at 00.07.50.jpeg,included,,,yes
+Battries:cells.zip,WhatsApp Image 2026-12-18 at 00.08.05.jpeg,Cells and Batteries,train,cells-wa-battery-pack,dataset/train/Cells and Batteries/WhatsApp Image 2026-12-18 at 00.08.05.jpeg,included,,,yes
+PCBs.zip,annotation-printed-circuit-board-1.png,PCBs,train,pcb-stock-annotation-printed-circuit-board-1.png,dataset/train/PCBs/annotation-printed-circuit-board-1.png,included,,,yes
+PCBs.zip,annotation-printed-circuit-board-2.png,PCBs,train,pcb-stock-annotation-printed-circuit-board-2.png,dataset/train/PCBs/annotation-printed-circuit-board-2.png,included,,,yes
+PCBs.zip,annotation-printed-circuit-board-3.png,PCBs,train,pcb-stock-annotation-printed-circuit-board-3.png,dataset/train/PCBs/annotation-printed-circuit-board-3.png,included,,,yes
+PCBs.zip,annotation-printed-circuit-board-4.png,PCBs,train,pcb-stock-annotation-printed-circuit-board-4.png,dataset/train/PCBs/annotation-printed-circuit-board-4.png,included,,,yes
+PCBs.zip,annotation-printed-circuit-board.png,PCBs,train,pcb-stock-annotation-printed-circuit-board.png,dataset/train/PCBs/annotation-printed-circuit-board.png,included,,,yes
+PCBs.zip,images-1.jpg,PCBs,train,pcb-stock-images-1.jpg,dataset/train/PCBs/images-1.jpg,included,,,yes
+PCBs.zip,images-2.jpg,PCBs,train,pcb-stock-images-2.jpg,dataset/train/PCBs/images-2.jpg,included,,,yes
+PCBs.zip,images-3.jpg,PCBs,train,pcb-stock-images-3.jpg,dataset/train/PCBs/images-3.jpg,included,,,yes
+PCBs.zip,images-4.jpg,PCBs,train,pcb-stock-images-4.jpg,dataset/train/PCBs/images-4.jpg,included,,,yes
+PCBs.zip,images-5.jpg,PCBs,train,pcb-stock-images-5.jpg,dataset/train/PCBs/images-5.jpg,included,,,yes
+PCBs.zip,images.jpg,PCBs,train,pcb-stock-images.jpg,dataset/train/PCBs/images.jpg,included,,,yes
+PCBs.zip,WhatsApp Image 2026-12-18 at 00.03.38.jpeg,PCBs,validation,pcb-wa-arduino,dataset/validation/PCBs/WhatsApp Image 2026-12-18 at 00.03.38.jpeg,included,,,yes
+PCBs.zip,WhatsApp Image 2026-12-18 at 00.03.46.jpeg,PCBs,validation,pcb-wa-arduino,dataset/validation/PCBs/WhatsApp Image 2026-12-18 at 00.03.46.jpeg,included,,,yes
+PCBs.zip,WhatsApp Image 2026-12-18 at 00.03.57.jpeg,PCBs,validation,pcb-wa-arduino,dataset/validation/PCBs/WhatsApp Image 2026-12-18 at 00.03.57.jpeg,included,,,yes
+PCBs.zip,WhatsApp Image 2026-12-18 at 00.04.10.jpeg,PCBs,test,pcb-wa-green-board,dataset/test/PCBs/WhatsApp Image 2026-12-18 at 00.04.10.jpeg,included,,,yes
+PCBs.zip,WhatsApp Image 2026-12-18 at 00.04.20.jpeg,PCBs,test,pcb-wa-green-board,dataset/test/PCBs/WhatsApp Image 2026-12-18 at 00.04.20.jpeg,included,,,yes
+PCBs.zip,WhatsApp Image 2026-12-18 at 00.04.31.jpeg,PCBs,test,pcb-wa-green-board,dataset/test/PCBs/WhatsApp Image 2026-12-18 at 00.04.31.jpeg,included,,,yes
+PCBs.zip,WhatsApp Image 2026-12-18 at 00.04.46.jpeg,PCBs,train,pcb-wa-dark-board,dataset/train/PCBs/WhatsApp Image 2026-12-18 at 00.04.46.jpeg,included,,,yes
+PCBs.zip,WhatsApp Image 2026-12-18 at 00.04.57.jpeg,PCBs,train,pcb-wa-dark-board,dataset/train/PCBs/WhatsApp Image 2026-12-18 at 00.04.57.jpeg,included,,,yes
+PCBs.zip,WhatsApp Image 2026-12-18 at 00.05.12.jpeg,PCBs,train,pcb-wa-dark-board,dataset/train/PCBs/WhatsApp Image 2026-12-18 at 00.05.12.jpeg,included,,,yes
+Plastics.zip,"6172hJ0s2xL._AC_UF1000,1000_QL80_.jpg",Plastic Scrap,test,"plastic-stock-6172hJ0s2xL._AC_UF1000,1000_QL80_.jpg","dataset/test/Plastic Scrap/6172hJ0s2xL._AC_UF1000,1000_QL80_.jpg",included,,,yes
+Plastics.zip,Custom-CNC-Plastic-Nylon-PTFE-Tube-Turing-Milling-Part-Machining-Parts-POM-Tubes-UHMW-PE-Pipes.avif,Plastic Scrap,train,plastic-stock-Custom-CNC-Plastic-Nylon-PTFE-Tube-Turing-Milling-Part-Machining-Parts-POM-Tubes-UHMW-PE-Pipes.avif,dataset/train/Plastic Scrap/Custom-CNC-Plastic-Nylon-PTFE-Tube-Turing-Milling-Part-Machining-Parts-POM-Tubes-UHMW-PE-Pipes.jpg,included,.avif,,yes
+Plastics.zip,Electric-3.jpg,Plastic Scrap,validation,plastic-stock-Electric-3.jpg,dataset/validation/Plastic Scrap/Electric-3.jpg,included,,,yes
+Plastics.zip,electrical-enclosures-2.webp,Plastic Scrap,train,plastic-stock-electrical-enclosures-2.webp,dataset/train/Plastic Scrap/electrical-enclosures-2.jpg,included,.webp,,yes
+Plastics.zip,images-1.jpg,Plastic Scrap,train,plastic-stock-images-1.jpg,dataset/train/Plastic Scrap/images-1.jpg,included,,,yes
+Plastics.zip,images-2.jpg,Plastic Scrap,train,plastic-stock-images-2.jpg,dataset/train/Plastic Scrap/images-2.jpg,included,,,yes
+Plastics.zip,images-3.jpg,Plastic Scrap,train,plastic-stock-images-3.jpg,dataset/train/Plastic Scrap/images-3.jpg,included,,,yes
+Plastics.zip,images-4.jpg,Plastic Scrap,train,plastic-stock-images-4.jpg,dataset/train/Plastic Scrap/images-4.jpg,included,,,yes
+Plastics.zip,images-5.jpg,Plastic Scrap,train,plastic-stock-images-5.jpg,dataset/train/Plastic Scrap/images-5.jpg,included,,,yes
+Plastics.zip,images-6.jpg,Plastic Scrap,train,plastic-stock-images-6.jpg,dataset/train/Plastic Scrap/images-6.jpg,included,,,yes
+Plastics.zip,images-7.jpg,Plastic Scrap,train,plastic-stock-images-7.jpg,dataset/train/Plastic Scrap/images-7.jpg,included,,,yes
+Plastics.zip,images.jpg,Plastic Scrap,train,plastic-stock-images.jpg,dataset/train/Plastic Scrap/images.jpg,included,,,yes
+Plastics.zip,plastic-electrical-parts.jpg,Plastic Scrap,train,plastic-stock-plastic-electrical-parts.jpg,dataset/train/Plastic Scrap/plastic-electrical-parts.jpg,included,,,yes
+Plastics.zip,plastic-injection-moulds-for-electronic-parts-500x500.webp,Plastic Scrap,train,plastic-stock-plastic-injection-moulds-for-electronic-parts-500x500.webp,dataset/train/Plastic Scrap/plastic-injection-moulds-for-electronic-parts-500x500.jpg,included,.webp,,yes
+Plastics.zip,WhatsApp Image 2026-12-18 at 00.08.13.jpeg,Plastic Scrap,train,plastic-wa-white-panel,dataset/train/Plastic Scrap/WhatsApp Image 2026-12-18 at 00.08.13.jpeg,included,,,yes
+Plastics.zip,WhatsApp Image 2026-12-18 at 00.08.33.jpeg,Plastic Scrap,validation,plastic-wa-pink-sprue,dataset/validation/Plastic Scrap/WhatsApp Image 2026-12-18 at 00.08.33.jpeg,included,,,yes
+Plastics.zip,WhatsApp Image 2026-12-18 at 00.08.51.jpeg,Plastic Scrap,validation,plastic-wa-pink-sprue,dataset/validation/Plastic Scrap/WhatsApp Image 2026-12-18 at 00.08.51.jpeg,included,,,yes
+Plastics.zip,WhatsApp Image 2026-12-18 at 00.13.17.jpeg,Plastic Scrap,test,plastic-wa-tape-roll,dataset/test/Plastic Scrap/WhatsApp Image 2026-12-18 at 00.13.17.jpeg,included,,,yes
+Plastics.zip,WhatsApp Image 2026-12-18 at 00.13.30.jpeg,Plastic Scrap,test,plastic-wa-tape-roll,dataset/test/Plastic Scrap/WhatsApp Image 2026-12-18 at 00.13.30.jpeg,included,,,yes
+Plastics.zip,WhatsApp Image 2026-12-18 at 00.13.39.jpeg,Plastic Scrap,train,plastic-wa-white-clip,dataset/train/Plastic Scrap/WhatsApp Image 2026-12-18 at 00.13.39.jpeg,included,,,yes
+scrap_metals.zip,"71p4Byq+oML._AC_UF1000,1000_QL80_.jpg",Scrap Metals,train,"metal-stock-71p4Byq+oML._AC_UF1000,1000_QL80_.jpg","dataset/train/Scrap Metals/71p4Byq+oML._AC_UF1000,1000_QL80_.jpg",included,,,yes
+scrap_metals.zip,extra-13569883.jpg,Scrap Metals,train,metal-stock-extra-13569883.jpg,dataset/train/Scrap Metals/extra-13569883.jpg,included,,,yes
+scrap_metals.zip,high-strength-durable-weather-resistance-and-ruggedly-constructed-iron-nails--666.jpg,Scrap Metals,train,metal-stock-high-strength-durable-weather-resistance-and-ruggedly-constructed-iron-nails--666.jpg,dataset/train/Scrap Metals/high-strength-durable-weather-resistance-and-ruggedly-constructed-iron-nails--666.jpg,included,,,yes
+scrap_metals.zip,images-1.jpg,Scrap Metals,train,metal-stock-images-1.jpg,dataset/train/Scrap Metals/images-1.jpg,included,,,yes
+scrap_metals.zip,images-2.jpg,Scrap Metals,test,metal-stock-images-2.jpg,dataset/test/Scrap Metals/images-2.jpg,included,,,yes
+scrap_metals.zip,images-3.jpg,Scrap Metals,test,metal-stock-images-3.jpg,dataset/test/Scrap Metals/images-3.jpg,included,,,yes
+scrap_metals.zip,images-4.jpg,Scrap Metals,train,metal-stock-images-4.jpg,dataset/train/Scrap Metals/images-4.jpg,included,,,yes
+scrap_metals.zip,images-5.jpg,Scrap Metals,train,metal-stock-images-5.jpg,dataset/train/Scrap Metals/images-5.jpg,included,,,yes
+scrap_metals.zip,images-6.jpg,Scrap Metals,train,metal-stock-images-6.jpg,dataset/train/Scrap Metals/images-6.jpg,included,,,yes
+scrap_metals.zip,images-7.jpg,Scrap Metals,train,metal-stock-images-7.jpg,dataset/train/Scrap Metals/images-7.jpg,included,,,yes
+scrap_metals.zip,images-8.jpg,Scrap Metals,train,metal-stock-images-8.jpg,dataset/train/Scrap Metals/images-8.jpg,included,,,yes
+scrap_metals.zip,images-9.jpg,Scrap Metals,train,metal-stock-images-9.jpg,dataset/train/Scrap Metals/images-9.jpg,included,,,yes
+scrap_metals.zip,images-10.jpg,Scrap Metals,train,metal-stock-images-10.jpg,dataset/train/Scrap Metals/images-10.jpg,included,,,yes
+scrap_metals.zip,images.jpg,Scrap Metals,test,metal-stock-images.jpg,dataset/test/Scrap Metals/images.jpg,included,,,yes
+scrap_metals.zip,istockphoto-519134010-612x612.jpg,Scrap Metals,train,metal-stock-istockphoto-519134010-612x612.jpg,dataset/train/Scrap Metals/istockphoto-519134010-612x612.jpg,included,,,yes
+scrap_metals.zip,WhatsApp Image 2026-12-18 at 00.09.12.jpeg,Scrap Metals,validation,metal-wa-cylinder,dataset/validation/Scrap Metals/WhatsApp Image 2026-12-18 at 00.09.12.jpeg,included,,,yes
+scrap_metals.zip,WhatsApp Image 2026-12-18 at 00.09.29.jpeg,Scrap Metals,validation,metal-wa-cylinder,dataset/validation/Scrap Metals/WhatsApp Image 2026-12-18 at 00.09.29.jpeg,included,,,yes
+scrap_metals.zip,WhatsApp Image 2026-12-18 at 00.09.38.jpeg,Scrap Metals,validation,metal-wa-cylinder,dataset/validation/Scrap Metals/WhatsApp Image 2026-12-18 at 00.09.38.jpeg,included,,,yes
+scrap_metals.zip,WhatsApp Image 2026-12-18 at 00.13.58.jpeg,Scrap Metals,train,metal-wa-nail,dataset/train/Scrap Metals/WhatsApp Image 2026-12-18 at 00.13.58.jpeg,included,,,yes
+scrap_metals.zip,WhatsApp Image 2026-12-18 at 00.14.04.jpeg,Scrap Metals,train,metal-wa-nail,dataset/train/Scrap Metals/WhatsApp Image 2026-12-18 at 00.14.04.jpeg,included,,,yes
+wires:cables.zip,coils-of-colored-electrical-wires-on-white-background-photo.jpg,Wires,validation,wire-stock-coils-of-colored-electrical-wires-on-white-background-photo.jpg,dataset/validation/Wires/coils-of-colored-electrical-wires-on-white-background-photo.jpg,included,,,yes
+wires:cables.zip,essential-tips-to-choose-safe-and-durable-electrical-wires-and-cables_thumb.png,Wires,validation,wire-stock-essential-tips-to-choose-safe-and-durable-electrical-wires-and-cables_thumb.png,dataset/validation/Wires/essential-tips-to-choose-safe-and-durable-electrical-wires-and-cables_thumb.png,included,,,yes
+wires:cables.zip,images-1.jpg,Wires,train,wire-stock-images-1.jpg,dataset/train/Wires/images-1.jpg,included,,,yes
+wires:cables.zip,images-1.png,Wires,train,wire-stock-images-1.png,dataset/train/Wires/images-1.png,included,,,yes
+wires:cables.zip,images-2.jpg,Wires,validation,wire-stock-images-2.jpg,dataset/validation/Wires/images-2.jpg,included,,,yes
+wires:cables.zip,images-3.jpg,Wires,train,wire-stock-images-3.jpg,dataset/train/Wires/images-3.jpg,included,,,yes
+wires:cables.zip,images-4.jpg,Wires,train,wire-stock-images-4.jpg,dataset/train/Wires/images-4.jpg,included,,,yes
+wires:cables.zip,images-5.jpg,Wires,train,wire-stock-images-5.jpg,dataset/train/Wires/images-5.jpg,included,,,yes
+wires:cables.zip,images-6.jpg,Wires,train,wire-stock-images-6.jpg,dataset/train/Wires/images-6.jpg,included,,,yes
+wires:cables.zip,images-7.jpg,Wires,train,wire-stock-images-7.jpg,dataset/train/Wires/images-7.jpg,included,,,yes
+wires:cables.zip,images-8.jpg,Wires,train,wire-stock-images-8.jpg,dataset/train/Wires/images-8.jpg,included,,,yes
+wires:cables.zip,images-9.jpg,Wires,train,wire-stock-images-9.jpg,dataset/train/Wires/images-9.jpg,included,,,yes
+wires:cables.zip,images-10.jpg,Wires,train,wire-stock-images-10.jpg,dataset/train/Wires/images-10.jpg,included,,,yes
+wires:cables.zip,images.jpg,Wires,train,wire-stock-images.jpg,dataset/train/Wires/images.jpg,included,,,yes
+wires:cables.zip,images.png,Wires,,wire-stock-images-1.png,,excluded_duplicate,,Byte-identical to images-1.png in the same archive,yes
+wires:cables.zip,WhatsApp Image 2026-12-18 at 00.10.08.jpeg,Wires,train,wire-wa-ac-cord,dataset/train/Wires/WhatsApp Image 2026-12-18 at 00.10.08.jpeg,included,,,yes
+wires:cables.zip,WhatsApp Image 2026-12-18 at 00.11.13.jpeg,Wires,train,wire-wa-black-usb-cable,dataset/train/Wires/WhatsApp Image 2026-12-18 at 00.11.13.jpeg,included,,,yes
+wires:cables.zip,WhatsApp Image 2026-12-18 at 00.11.24.jpeg,Wires,train,wire-wa-black-usb-cable,dataset/train/Wires/WhatsApp Image 2026-12-18 at 00.11.24.jpeg,included,,,yes
+wires:cables.zip,WhatsApp Image 2026-12-18 at 00.11.48.jpeg,Wires,train,wire-wa-orange-cable,dataset/train/Wires/WhatsApp Image 2026-12-18 at 00.11.48.jpeg,included,,,yes
+wires:cables.zip,WhatsApp Image 2026-12-18 at 00.15.12.jpeg,Wires,test,wire-wa-white-usb-cable,dataset/test/Wires/WhatsApp Image 2026-12-18 at 00.15.12.jpeg,included,,,yes
+wires:cables.zip,WhatsApp Image 2026-12-18 at 00.17.24.jpeg,Wires,test,wire-wa-white-usb-cable,dataset/test/Wires/WhatsApp Image 2026-12-18 at 00.17.24.jpeg,included,,,yes
+wires:cables.zip,WhatsApp Image 2026-12-18 at 00.17.25.jpeg,Wires,test,wire-wa-white-usb-cable,dataset/test/Wires/WhatsApp Image 2026-12-18 at 00.17.25.jpeg,included,,,yes

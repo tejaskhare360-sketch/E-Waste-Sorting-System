@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>E-Waste Edge Agent</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, -apple-system, Segoe UI, sans-serif; color: #17231e; background: #f2f6f2; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    header { background: #143d30; color: white; padding: 1.1rem clamp(1rem, 4vw, 3rem); }
+    header h1 { margin: 0; font-size: 1.4rem; }
+    header p { margin: .35rem 0 0; color: #d1e7dc; }
+    main { max-width: 1200px; padding: 1rem; margin: auto; }
+    .notice { background: #fff2d5; border: 1px solid #e4be64; padding: .85rem 1rem; border-radius: .6rem; margin-bottom: 1rem; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    section { background: white; padding: 1rem; border-radius: .7rem; box-shadow: 0 2px 12px #1b38200d; min-width: 0; }
+    h2 { font-size: 1.05rem; margin: 0 0 .8rem; }
+    label { display: block; font-weight: 600; margin: .65rem 0 .3rem; }
+    input, select, button { font: inherit; padding: .6rem .7rem; border: 1px solid #b8c7be; border-radius: .4rem; }
+    input, select { width: 100%; background: white; }
+    button { cursor: pointer; color: white; background: #176b4a; border-color: #176b4a; font-weight: 650; margin: .6rem .35rem .1rem 0; }
+    button.secondary { background: white; border-color: #83998d; color: #193d30; }
+    button.danger { background: #9b3333; border-color: #9b3333; }
+    button:disabled { opacity: .55; cursor: wait; }
+    .actions { display: flex; flex-wrap: wrap; gap: .3rem; }
+    .video-wrap { position: relative; background: #101815; min-height: 260px; border-radius: .5rem; overflow: hidden; display: grid; place-items: center; }
+    #video { display: block; width: 100%; max-height: 65vh; object-fit: contain; }
+    #video-placeholder { color: #c5d2cb; padding: 2rem; text-align: center; position: absolute; pointer-events: none; }
+    .status-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+    .status-card { border: 1px solid #dce5df; border-radius: .5rem; padding: .7rem; }
+    .status-card strong { display: block; margin-bottom: .25rem; }
+    .value { color: #305642; overflow-wrap: anywhere; }
+    .review { margin-top: .8rem; padding: .8rem; border-left: 4px solid #c47a00; background: #fff8e9; border-radius: .3rem; }
+    .checks { display: grid; gap: .45rem; margin-top: .8rem; }
+    .checks label { display: flex; align-items: flex-start; gap: .5rem; font-weight: 500; margin: 0; }
+    .checks input { width: auto; margin-top: .25rem; }
+    #message { min-height: 1.5rem; margin: .65rem 0 0; color: #274b38; }
+    #message.error { color: #9b3333; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f4f7f4; border-radius: .4rem; padding: .6rem; margin: .6rem 0 0; font-size: .82rem; }
+    .small { font-size: .87rem; color: #4c6256; }
+    @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } .status-grid { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>E-Waste Edge Agent</h1>
+    <p>Local supervised camera and AI interface · no automatic physical sorting</p>
+  </header>
+  <main>
+    <div class="notice"><strong>Operator review required.</strong> AI confidence is a model score, not accuracy. This agent never sends conveyor, carousel, or servo commands. Keep this dashboard on the local machine.</div>
+    <div class="grid">
+      <section>
+        <h2>Android IP Webcam</h2>
+        <p class="small">Enter the current stream URL shown by the phone app. The URL is saved locally when you connect.</p>
+        <label for="camera-url">MJPEG URL</label>
+        <input id="camera-url" type="url" placeholder="http://PHONE_IP:8080/video" autocomplete="off">
+        <div class="actions">
+          <button id="test-camera" class="secondary">Test connection</button>
+          <button id="connect-camera">Connect</button>
+          <button id="disconnect-camera" class="danger">Disconnect</button>
+        </div>
+        <p id="camera-message" class="small" role="status"></p>
+        <div class="video-wrap">
+          <img id="video" src="/api/video" alt="Live camera stream">
+          <div id="video-placeholder">Connect to the Android IP Webcam to show live video.</div>
+        </div>
+      </section>
+
+      <section>
+        <h2>System status</h2>
+        <div class="status-grid">
+          <div class="status-card"><strong>Machine</strong><span id="machine-status" class="value">Loading…</span></div>
+          <div class="status-card"><strong>Camera</strong><span id="camera-status" class="value">Loading…</span></div>
+          <div class="status-card"><strong>AI</strong><span id="ai-status" class="value">Loading…</span></div>
+          <div class="status-card"><strong>ESP32</strong><span id="esp32-status" class="value">Loading…</span></div>
+        </div>
+        <h2 style="margin-top:1rem">AI result</h2>
+        <div class="status-grid">
+          <div class="status-card"><strong>Predicted category</strong><span id="predicted" class="value">—</span></div>
+          <div class="status-card"><strong>Candidate category</strong><span id="candidate" class="value">—</span></div>
+          <div class="status-card"><strong>Confidence score</strong><span id="confidence" class="value">—</span></div>
+          <div class="status-card"><strong>Confidence threshold</strong><span id="threshold" class="value">—</span></div>
+          <div class="status-card"><strong>Review status</strong><span id="decision" class="value">—</span></div>
+        </div>
+        <div id="review-banner" class="review" hidden>NEEDS REVIEW. Keep this item in manual review; it will not trigger machine movement.</div>
+        <p class="small">Confidence is not model accuracy. The classifier is experimental; verify every item.</p>
+        <div><strong>IR sensors / limit switch</strong><pre id="sensors">Waiting for ESP32 status…</pre></div>
+        <div class="small">AI model: <span id="model-path">—</span></div>
+      </section>
+
+      <section>
+        <h2>ESP32 monitor</h2>
+        <p class="small">Simulation is the default. Hardware mode only reads connection, status and sensors; motion controls are not available here.</p>
+        <label for="controller-mode">Mode</label>
+        <select id="controller-mode"><option value="simulation">Simulation (no hardware)</option><option value="hardware">ESP32 USB serial (read-only)</option></select>
+        <label for="serial-port">Serial port (hardware mode)</label>
+        <input id="serial-port" placeholder="COM3 or /dev/ttyUSB0" autocomplete="off">
+        <div class="actions">
+          <button id="connect-controller">Connect / Apply mode</button>
+          <button id="disconnect-controller" class="danger">Disconnect</button>
+        </div>
+        <p class="small">Sensor changes are monitored from the existing ESP32 controller protocol.</p>
+      </section>
+
+      <section>
+        <h2>Record reviewed item</h2>
+        <p class="small">This sends a sorting event to the existing backend only after you submit. A successful event requires manual category review and confirmation that sorting was completed manually.</p>
+        <label for="record-category">Reviewed category</label>
+        <select id="record-category">
+          <option value="">Select category…</option>
+          <option>PCBs</option><option>Wires</option><option>Cells and Batteries</option>
+          <option>Plastic Scrap</option><option>Scrap Metals</option><option>Others</option>
+        </select>
+        <button id="use-candidate" type="button" class="secondary">Use AI candidate for manual review</button>
+        <label for="record-status">Record status</label>
+        <select id="record-status">
+          <option value="needs_review">Needs review</option>
+          <option value="failed">Failed</option>
+          <option value="success">Successfully sorted manually</option>
+        </select>
+        <div class="checks">
+          <label><input id="manual-reviewed" type="checkbox"> I visually reviewed this item and confirmed the selected category.</label>
+          <label><input id="sorting-completed" type="checkbox"> I confirm the item was physically sorted manually. This does not command the ESP32.</label>
+        </div>
+        <button id="submit-record">Submit record to backend</button>
+        <p id="message" role="status"></p>
+        <div class="small">Backend endpoint: <span id="backend-url">—</span></div>
+      </section>
+    </div>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let latestStatus = null;
+    function showMessage(text, error = false, target = 'message') {
+      const node = $(target); node.textContent = text; node.classList.toggle('error', error);
+    }
+    async function api(path, method = 'GET', body = undefined) {
+      const options = {method, headers: {}};
+      if (body !== undefined) { options.headers['Content-Type'] = 'application/json'; options.body = JSON.stringify(body); }
+      const response = await fetch(path, options);
+      let data = {};
+      try { data = await response.json(); } catch (_) {}
+      if (!response.ok) throw new Error(data.detail || `Request failed (${response.status})`);
+      return data;
+    }
+    async function refresh() {
+      try {
+        const status = await api('/api/status'); latestStatus = status;
+        $('machine-status').textContent = status.machine.status;
+        $('camera-status').textContent = status.camera.status;
+        $('ai-status').textContent = status.ai.status;
+        $('esp32-status').textContent = status.esp32.status + (status.esp32.port ? ` · ${status.esp32.port}` : '');
+        $('backend-url').textContent = status.backend.url;
+        $('model-path').textContent = status.ai.model_path;
+        $('sensors').textContent = JSON.stringify(status.esp32.sensors || {}, null, 2);
+        const prediction = status.ai.prediction;
+        $('predicted').textContent = prediction ? prediction.category : '—';
+        $('candidate').textContent = prediction ? prediction.candidate_category : '—';
+        $('confidence').textContent = prediction ? `${(prediction.confidence * 100).toFixed(1)}% (model score)` : '—';
+        $('decision').textContent = prediction ? (prediction.needs_review ? 'NEEDS REVIEW' : 'ACCEPTED · MANUAL OPERATION STILL REQUIRED') : '—';
+        const threshold = status.ai.confidence_threshold;
+        $('threshold').textContent = threshold === null || threshold === undefined ? '—' : `${(threshold * 100).toFixed(1)}%`;
+        $('review-banner').hidden = !(prediction && prediction.needs_review);
+        $('video-placeholder').hidden = status.camera.connected;
+        if (status.camera.url && !$('camera-url').value) $('camera-url').value = status.camera.url;
+        $('controller-mode').value = status.esp32.mode === 'hardware' ? 'hardware' : 'simulation';
+        if (status.esp32.port && !$('serial-port').value) $('serial-port').value = status.esp32.port;
+      } catch (error) { $('ai-status').textContent = 'Dashboard API unavailable'; }
+    }
+    $('test-camera').onclick = async () => {
+      showMessage('Testing the URL…', false, 'camera-message');
+      try {
+        const result = await api('/api/camera/test', 'POST', {url: $('camera-url').value, timeout_seconds: 8});
+        showMessage(result.connected ? `${result.message} ${result.width}×${result.height}` : result.message, !result.connected, 'camera-message');
+      } catch (error) { showMessage(error.message, true, 'camera-message'); }
+    };
+    $('connect-camera').onclick = async () => {
+      try { await api('/api/camera/connect', 'POST', {url: $('camera-url').value}); showMessage('Connecting; the last-used URL was saved.', false, 'camera-message'); refresh(); }
+      catch (error) { showMessage(error.message, true, 'camera-message'); }
+    };
+    $('disconnect-camera').onclick = async () => {
+      try { await api('/api/camera/disconnect', 'POST'); showMessage('Camera disconnected.', false, 'camera-message'); refresh(); }
+      catch (error) { showMessage(error.message, true, 'camera-message'); }
+    };
+    $('connect-controller').onclick = async () => {
+      const payload = {mode: $('controller-mode').value};
+      if (payload.mode === 'hardware') payload.port = $('serial-port').value.trim();
+      try { await api('/api/controller/connect', 'POST', payload); showMessage('Controller mode applied. Only status and sensors are read.'); refresh(); }
+      catch (error) { showMessage(error.message, true); }
+    };
+    $('disconnect-controller').onclick = async () => {
+      try { await api('/api/controller/disconnect', 'POST'); showMessage('ESP32 monitor disconnected.'); refresh(); }
+      catch (error) { showMessage(error.message, true); }
+    };
+    $('use-candidate').onclick = () => {
+      const prediction = latestStatus && latestStatus.ai.prediction;
+      if (!prediction) return showMessage('No AI candidate is available.', true);
+      $('record-category').value = prediction.candidate_category;
+      $('manual-reviewed').checked = false;
+      showMessage('Candidate selected. Visually review it and confirm the checkbox before submitting.');
+    };
+    $('record-status').onchange = () => {
+      const successful = $('record-status').value === 'success';
+      $('sorting-completed').required = successful;
+      $('manual-reviewed').required = successful;
+    };
+    $('submit-record').onclick = async () => {
+      const category = $('record-category').value;
+      if (!category) return showMessage('Select a category before submitting.', true);
+      const sortingStatus = $('record-status').value;
+      if (sortingStatus === 'success' && (!$('manual-reviewed').checked || !$('sorting-completed').checked)) {
+        return showMessage('Success requires both manual review and manual completion confirmations.', true);
+      }
+      try {
+        const result = await api('/api/records', 'POST', {
+          category, sorting_status: sortingStatus,
+          manual_reviewed: $('manual-reviewed').checked,
+          sorting_completed: $('sorting-completed').checked
+        });
+        showMessage(`Submitted ${result.record.item_id} to the backend (${result.record.sorting_status}).`);
+        $('manual-reviewed').checked = false; $('sorting-completed').checked = false;
+      } catch (error) { showMessage(error.message, true); }
+    };
+    api('/api/config').then((config) => { $('camera-url').value = config.camera_url || ''; }).catch(() => {});
+    $('video').onerror = () => { $('video-placeholder').hidden = false; };
+    refresh(); setInterval(refresh, 1000);
+  </script>
+</body>
+</html>
