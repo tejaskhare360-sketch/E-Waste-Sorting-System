@@ -163,7 +163,7 @@ a { color: inherit; text-decoration: none; }
 .empty-state .button { margin-top: 14px; }
 .recent-section { padding-top: 7px; }
 .live-label { display: inline-flex; align-items: center; gap: 6px; color: #66806f; font-size: 9px; font-weight: 700; letter-spacing: .1em; }
-.live-label span, .stream-badge i { width: 6px; height: 6px; background: #58a979; border-radius: 50%; box-shadow: 0 0 0 3px #e6f4e9; }
+.live-label span { width: 6px; height: 6px; background: #58a979; border-radius: 50%; box-shadow: 0 0 0 3px #e6f4e9; }
 .recent-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .recent-card { min-width: 0; border: 1px solid #e5eae4; border-radius: 10px; background: white; overflow: hidden; display: grid; grid-template-columns: 105px 1fr; }
 .recent-card-image { min-height: 132px; height: 100%; }
@@ -284,7 +284,7 @@ a { color: inherit; text-decoration: none; }
 .connection-banner svg { flex: 0 0 auto; }
 .connection-banner strong, .connection-banner span { display: block; }
 .connection-banner span { margin-top: 3px; font-size: 9px; color: #9c6c62; }
-.admin-status-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.admin-status-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .admin-status-card { min-width: 0; padding: 15px; background: white; border: 1px solid #e4e9e4; border-radius: 10px; box-shadow: 0 4px 16px rgba(20,49,36,.035); }
 .status-card-top { display: flex; justify-content: space-between; align-items: center; gap: 5px; margin-bottom: 12px; }
 .admin-status-icon { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; color: var(--forest); background: #edf4ec; }
@@ -294,24 +294,12 @@ a { color: inherit; text-decoration: none; }
 .admin-status-card > small { display: block; color: #86938a; font-size: 9px; }
 .admin-status-card > strong { display: block; margin-top: 5px; color: #334a3c; font: 700 13px Manrope, sans-serif; overflow-wrap: anywhere; }
 .admin-card-note { display: block; min-height: 26px; margin-top: 7px; color: #96a199; font-size: 8px; line-height: 1.5; }
-.admin-content-grid { display: grid; grid-template-columns: 1.12fr .88fr; gap: 14px; margin-top: 15px; }
+.admin-content-grid { display: grid; grid-template-columns: 1fr; gap: 14px; margin-top: 15px; }
 .panel { min-width: 0; padding: 18px; background: white; border: 1px solid #e4e9e4; border-radius: 10px; box-shadow: 0 5px 18px rgba(20,49,36,.035); }
 .panel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .panel-heading h2 { font-size: 17px; }
 .panel-heading p { margin-top: 4px; }
 .panel-heading-icon { color: #76917f; }
-.admin-camera-wrap { height: 280px; position: relative; display: grid; place-items: center; background: #10281f; border-radius: 7px; overflow: hidden; }
-.admin-camera-wrap > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.camera-placeholder { z-index: 0; max-width: 76%; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; color: #d8e5dc; }
-.camera-placeholder > span { width: 48px; height: 48px; display: grid; place-items: center; color: #b2c4b7; border: 1px solid rgba(255,255,255,.13); border-radius: 14px; }
-.camera-placeholder strong { font: 700 12px Manrope, sans-serif; }
-.camera-placeholder small { color: #9eafa4; font-size: 9px; line-height: 1.5; }
-.admin-camera-wrap:has(img) .camera-placeholder { display: none; }
-.stream-badge { z-index: 1; position: absolute; top: 11px; left: 11px; display: inline-flex; align-items: center; gap: 6px; padding: 6px 8px; color: white; background: rgba(14, 45, 35, .76); border: 1px solid rgba(255,255,255,.15); border-radius: 4px; font-size: 8px; letter-spacing: .1em; }
-.stream-badge i { width: 6px; height: 6px; box-shadow: none; }
-.camera-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 11px; color: #86948b; font-size: 8px; }
-.camera-foot span, .camera-foot a { display: inline-flex; align-items: center; gap: 5px; }
-.camera-foot a { color: #4b7458; font-weight: 700; }
 .prediction-decision { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 7px; }
 .prediction-decision.review { color: #9b692c; background: #fff5e4; }
 .prediction-decision.accepted { color: #39734e; background: #ecf6ed; }
@@ -496,8 +484,6 @@ tbody tr:hover { background: #fbfcfa; }
   .admin-content-grid, .admin-stats-row { gap: 10px; margin-top: 10px; }
   .panel { padding: 13px; }
   .panel-heading h2 { font-size: 15px; }
-  .admin-camera-wrap { height: 220px; }
-  .camera-foot { flex-direction: column; gap: 6px; }
   .stats-mini-grid > div { padding: 8px 6px; }
   .stats-mini-grid span { font-size: 7px; }
   .stats-mini-grid strong { font-size: 16px; }

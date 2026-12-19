@@ -44,7 +44,6 @@ export type Prediction = {
 
 export type EdgeAgentStatus = {
   machine: { status: string; mode: string; motion_enabled: boolean };
-  camera: { status: string; connected: boolean; url: string; error: string | null; frame_age_seconds: number | null };
   ai: {
     status: string;
     available: boolean;
@@ -126,5 +125,4 @@ export const api = {
   }),
   edgeStatus: () => requestJson<EdgeAgentStatus>(edgeUrl('/api/status')),
   edgeHealth: () => requestJson<{ status: string; scope: string }>(edgeUrl('/api/health')),
-  edgeVideoUrl: edgeBase ? edgeUrl('/api/video') : undefined,
 };
