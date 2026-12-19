@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   Activity,
   ArrowDownUp,
@@ -34,7 +34,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { api, type Category, type EdgeAgentStatus, type InventoryAvailability, type InventoryItem, type Order, type SortingEvent } from './api';
+import { api, ApiError, edgeAgentConfigured, type Category, type EdgeAgentStatus, type InventoryAvailability, type InventoryItem, type Order, type SortingEvent } from './api';
 import { categoryInfo, displayCategory, MATERIAL_CATEGORIES } from './catalog';
 
 type ViewName = 'marketplace' | 'admin' | 'orders';
@@ -380,8 +380,11 @@ function AdminDashboard({
   const maxCategory = Math.max(1, ...categoryStats.map((item) => item.count));
   const ai = edgeStatus?.ai;
   const prediction = ai?.prediction;
-  const machineTone = !edgeStatus ? 'bad' : edgeStatus.machine.mode === 'simulation' ? 'warn' : edgeStatus.esp32.connected ? 'good' : 'bad';
-  const machineLabel = !edgeStatus ? 'Agent offline' : edgeStatus.machine.mode === 'simulation' ? 'Simulation mode' : edgeStatus.esp32.connected ? 'Online · status only' : 'Offline';
+  const simulated = edgeStatus?.machine.mode === 'simulation' || edgeStatus?.esp32.mode === 'simulation';
+  const hardwareConnected = !simulated && edgeStatus?.esp32.mode === 'hardware' && edgeStatus.esp32.connected;
+  const machineTone = simulated ? 'warn' : hardwareConnected ? 'good' : 'bad';
+  const machineLabel = !edgeStatus ? 'Agent offline' : simulated ? 'Simulation mode' : hardwareConnected ? 'Online · status only' : 'Offline';
+  const esp32Label = !edgeStatus ? 'Agent offline' : simulated ? 'Simulation · no hardware' : hardwareConnected ? edgeStatus.esp32.status : 'Disconnected';
   const cameraTone = !edgeStatus || !edgeStatus.camera.connected ? 'bad' : 'good';
   const aiTone = !ai?.available ? 'bad' : ai.prediction_needs_review ? 'warn' : 'good';
   const categoriesProvided = categories.filter((category) => category.name !== 'Others').length;
@@ -397,9 +400,10 @@ function AdminDashboard({
     <main className="admin-main">
       <div className="admin-page-header"><div><span className="eyebrow">OPERATIONS CENTER</span><h1>Admin dashboard</h1><p>Inventory, sorting records, and local machine status from connected services.</p></div><button className="button button-light" onClick={onRefresh}><RefreshCw size={16} /> Refresh data</button></div>
       {!backendOnline && <div className="connection-banner error"><CircleAlert size={18} /><div><strong>Backend API is offline</strong><span>Start the FastAPI service at 127.0.0.1:8000 to load inventory, categories, and orders.</span></div></div>}
+      {!edgeAgentConfigured && <div className="connection-banner error"><WifiOff size={18} /><div><strong>Local Edge Agent not connected</strong><span>Configure the Edge Agent URL to show camera, AI, and machine status.</span></div></div>}
       <section className="admin-status-grid">
-        <div className="admin-status-card"><div className="status-card-top"><span className="admin-status-icon green"><Activity size={19} /></span><StatusPill label={machineLabel} tone={machineTone} /></div><small>Machine</small><strong>{edgeStatus?.machine.status ?? 'Unavailable'}</strong><span className="admin-card-note">Motion commands disabled in the frontend</span></div>
-        <div className="admin-status-card"><div className="status-card-top"><span className="admin-status-icon orange"><Radio size={19} /></span><StatusPill label={edgeStatus?.esp32.status ?? 'Agent offline'} tone={!edgeStatus || !edgeStatus.esp32.connected ? 'bad' : edgeStatus.esp32.mode === 'simulation' ? 'warn' : 'good'} /></div><small>ESP32 connection</small><strong>{edgeStatus?.esp32.mode === 'hardware' ? edgeStatus.esp32.port ?? 'Serial port' : edgeStatus?.esp32.mode === 'simulation' ? 'Mock / simulation' : 'Disconnected'}</strong><span className="admin-card-note">{edgeStatus?.esp32.error ?? 'Status and sensor monitoring only'}</span></div>
+        <div className="admin-status-card"><div className="status-card-top"><span className="admin-status-icon green"><Activity size={19} /></span><StatusPill label={machineLabel} tone={machineTone} /></div><small>Machine</small><strong>{simulated ? 'Simulation only' : edgeStatus?.machine.status ?? 'Unavailable'}</strong><span className="admin-card-note">Motion commands disabled in the frontend</span></div>
+        <div className="admin-status-card"><div className="status-card-top"><span className="admin-status-icon orange"><Radio size={19} /></span><StatusPill label={esp32Label} tone={simulated ? 'warn' : hardwareConnected ? 'good' : 'bad'} /></div><small>ESP32 connection</small><strong>{simulated ? 'Mock / simulation' : hardwareConnected ? edgeStatus?.esp32.port ?? 'Serial port' : 'Disconnected'}</strong><span className="admin-card-note">{edgeStatus?.esp32.error ?? 'Status and sensor monitoring only'}</span></div>
         <div className="admin-status-card"><div className="status-card-top"><span className="admin-status-icon sage"><Wifi size={19} /></span><StatusPill label={edgeStatus?.camera.status ?? 'Agent offline'} tone={cameraTone} /></div><small>Camera</small><strong>{edgeStatus?.camera.connected ? 'Live feed active' : 'Waiting for Edge Agent'}</strong><span className="admin-card-note">Camera connection is managed by the Edge Agent</span></div>
         <div className="admin-status-card"><div className="status-card-top"><span className="admin-status-icon stone"><Sparkles size={19} /></span><StatusPill label={ai?.status ?? 'Agent offline'} tone={aiTone} /></div><small>AI classifier</small><strong>{prediction?.category ?? (ai?.available ? 'Waiting for a prediction' : 'Model unavailable')}</strong><span className="admin-card-note">{ai?.available ? 'Confidence is a model score, not accuracy' : ai?.error ?? 'Connect to the local Edge Agent'}</span></div>
       </section>
@@ -408,11 +412,11 @@ function AdminDashboard({
         <article className="panel camera-panel">
           <div className="panel-heading"><div><span className="eyebrow">EDGE AGENT FEED</span><h2>Live camera</h2></div><StatusPill label={edgeStatus?.camera.status ?? 'Unavailable'} tone={cameraTone} /></div>
           <div className="admin-camera-wrap">
-            {edgeStatus && edgeStatus.camera.connected && !streamFailed ? <img src={api.edgeVideoUrl} alt="Live camera stream supplied by the local Edge Agent" onError={() => setStreamFailed(true)} /> : null}
+            {api.edgeVideoUrl && edgeStatus?.camera.connected && !streamFailed ? <img src={api.edgeVideoUrl} alt="Live camera stream supplied by the local Edge Agent" onError={() => setStreamFailed(true)} /> : null}
             <div className="camera-placeholder"><span><WifiOff size={26} /></span><strong>{streamFailed ? 'Camera stream not available' : edgeStatus?.camera.connected ? 'Waiting for stream frames' : 'No live stream'}</strong><small>{edgeStatus?.camera.error ?? 'Connect the Android IP Webcam in the Edge Agent dashboard. This site does not connect directly to the phone.'}</small></div>
             {edgeStatus?.camera.connected && <span className="stream-badge"><i /> LIVE</span>}
           </div>
-          <div className="camera-foot"><span><LockKeyhole size={14} /> Stream relayed through Edge Agent</span><a href="http://127.0.0.1:8765" target="_blank" rel="noreferrer">Open local agent <ExternalLink size={13} /></a></div>
+          <div className="camera-foot"><span><LockKeyhole size={14} /> Stream relayed through Edge Agent</span>{edgeAgentConfigured && <a href="http://127.0.0.1:8765" target="_blank" rel="noreferrer">Open local agent <ExternalLink size={13} /></a>}</div>
         </article>
 
         <article className="panel prediction-panel">
@@ -425,7 +429,7 @@ function AdminDashboard({
             <div className="confidence-track"><span style={{ width: `${Math.min(100, Math.max(0, prediction.confidence * 100))}%` }} /></div>
             <p className="prediction-footnote">Confidence is a model score, not accuracy. No prediction is sent to hardware automatically.</p>
           </> : <EmptyState icon={Sparkles} title={ai?.available ? 'Waiting for a camera prediction' : 'Classifier unavailable'} body={ai?.error ?? 'Start the Edge Agent and connect its camera to see prediction details.'} />}
-          <div className="sensors-summary"><strong>ESP32 sensor state</strong><span>{edgeStatus?.esp32.sensors ? Object.entries(edgeStatus.esp32.sensors).map(([name, active]) => `${name}: ${active === null ? '—' : active ? 'active' : 'clear'}`).join(' · ') : 'No sensor data'}</span></div>
+          <div className="sensors-summary"><strong>{simulated ? 'Simulated sensor state' : 'ESP32 sensor state'}</strong><span>{edgeStatus?.esp32.sensors ? Object.entries(edgeStatus.esp32.sensors).map(([name, active]) => `${name}: ${active === null ? '—' : active ? 'active' : 'clear'}`).join(' · ') : 'No sensor data'}</span></div>
           {edgeError && <p className="inline-error">{edgeError}</p>}
         </article>
       </section>
@@ -502,6 +506,7 @@ function App() {
   const [backendOnline, setBackendOnline] = useState(false);
   const [edgeStatus, setEdgeStatus] = useState<EdgeAgentStatus | null>(null);
   const [edgeError, setEdgeError] = useState<string | null>(null);
+  const edgeEndpointMissing = useRef(false);
   const [placingOrder, setPlacingOrder] = useState(false);
 
   const refreshBackend = useCallback(async (showLoading = false) => {
@@ -521,12 +526,15 @@ function App() {
     setRefreshing(false);
   }, []);
 
-  const refreshEdge = useCallback(async () => {
+  const refreshEdge = useCallback(async (retry = false) => {
+    if (!edgeAgentConfigured || (edgeEndpointMissing.current && !retry)) return;
+    edgeEndpointMissing.current = false;
     try {
       const status = await api.edgeStatus();
       setEdgeStatus(status);
       setEdgeError(null);
     } catch (error) {
+      edgeEndpointMissing.current = error instanceof ApiError && error.status === 404;
       setEdgeError(error instanceof Error ? error.message : 'Edge Agent is unavailable.');
       setEdgeStatus(null);
     }
@@ -538,7 +546,7 @@ function App() {
     return () => window.clearInterval(timer);
   }, [refreshBackend]);
   useEffect(() => {
-    if (view !== 'admin') return;
+    if (view !== 'admin' || !edgeAgentConfigured) return;
     void refreshEdge();
     const timer = window.setInterval(() => { void refreshEdge(); }, 2500);
     return () => window.clearInterval(timer);
@@ -633,7 +641,7 @@ function App() {
   return <div className="app-shell">
     <Header view={view} setView={setView} search={search} setSearch={setSearch} cartCount={cartCount} openCart={() => setCartOpen(true)} onSearch={handleSearch} />
     {view === 'marketplace' && <Marketplace inventory={inventory} categories={categories} search={search} selectedCategory={selectedCategory} setSelectedCategory={setSelectedCategory} onDetails={openDetails} onAdd={addToCart} onAdmin={() => setView('admin')} />}
-    {view === 'admin' && <AdminDashboard inventory={inventory} events={events} categories={categories} edgeStatus={edgeStatus} edgeError={edgeError} backendOnline={backendOnline} onRefresh={() => { void refreshBackend(true); void refreshEdge(); }} onAvailability={updateAvailability} />}
+    {view === 'admin' && <AdminDashboard inventory={inventory} events={events} categories={categories} edgeStatus={edgeStatus} edgeError={edgeError} backendOnline={backendOnline} onRefresh={() => { void refreshBackend(true); void refreshEdge(true); }} onAvailability={updateAvailability} />}
     {view === 'orders' && <OrdersPage orders={orders} inventory={inventory} onShop={() => setView('marketplace')} />}
     <Footer onAdmin={() => setView('admin')} />
 

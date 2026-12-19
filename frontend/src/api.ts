@@ -68,7 +68,19 @@ export type EdgeAgentStatus = {
 };
 
 const backendBase = (import.meta.env.VITE_BACKEND_BASE_URL || '/api').replace(/\/$/, '');
-const edgeBase = (import.meta.env.VITE_EDGE_AGENT_BASE_URL || '/edge-agent').replace(/\/$/, '');
+const edgeBase = (import.meta.env.VITE_EDGE_AGENT_BASE_URL?.trim() || (import.meta.env.DEV ? '/edge-agent' : '')).replace(/\/$/, '');
+export const edgeAgentConfigured = Boolean(edgeBase);
+
+function edgeUrl(path: string): string {
+  if (!edgeBase) throw new Error('Local Edge Agent not connected');
+  return `${edgeBase}${path}`;
+}
+
+export class ApiError extends Error {
+  constructor(message: string, public status: number) {
+    super(message);
+  }
+}
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, {
@@ -82,7 +94,7 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
     const detail = payload && typeof payload.detail === 'string' ? payload.detail : `Request failed (${response.status})`;
-    throw new Error(detail);
+    throw new ApiError(detail, response.status);
   }
   return payload as T;
 }
@@ -112,7 +124,7 @@ export const api = {
   placeOrder: (itemId: string) => requestJson<Order>(`${backendBase}/orders`, {
     method: 'POST', body: JSON.stringify({ item_id: itemId }),
   }),
-  edgeStatus: () => requestJson<EdgeAgentStatus>(`${edgeBase}/api/status`),
-  edgeHealth: () => requestJson<{ status: string; scope: string }>(`${edgeBase}/api/health`),
-  edgeVideoUrl: `${edgeBase}/api/video`,
+  edgeStatus: () => requestJson<EdgeAgentStatus>(edgeUrl('/api/status')),
+  edgeHealth: () => requestJson<{ status: string; scope: string }>(edgeUrl('/api/health')),
+  edgeVideoUrl: edgeBase ? edgeUrl('/api/video') : undefined,
 };
