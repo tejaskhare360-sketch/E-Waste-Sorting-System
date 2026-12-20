@@ -9,6 +9,7 @@ import threading
 from typing import Any, Dict, Mapping, Optional
 
 from .mock_transport import MockTransport
+from edge.bin_layout import BIN_CATEGORIES
 
 LOGGER = logging.getLogger(__name__)
 
@@ -19,6 +20,7 @@ _COMMAND_PARAMETERS = {
     "conveyor.start": set(),
     "conveyor.stop": set(),
     "carousel.move": {"steps"},
+    "carousel.bin": {"bin"},
     "carousel.home": {"direction", "max_steps"},
     "carousel.stop": set(),
     "servo.set": {"servo", "angle"},
@@ -66,7 +68,11 @@ def validate_command(command: str, parameters: Mapping[str, Any]) -> Dict[str, A
         raise ValueError(f"Invalid parameters for {command}: {'; '.join(details)}")
 
     checked = dict(parameters)
-    if command == "carousel.move":
+    if command == "carousel.bin":
+        index = checked["bin"]
+        if type(index) is not int or not 0 <= index < len(BIN_CATEGORIES):
+            raise ValueError("bin must be an integer in the range 0..5")
+    elif command == "carousel.move":
         steps = checked["steps"]
         if type(steps) is not int or steps == 0 or abs(steps) > 100000:
             raise ValueError("steps must be a nonzero integer in the range -100000..100000")
@@ -102,6 +108,7 @@ class Esp32Controller:
         *,
         baudrate: int = 115200,
         mock: bool = False,
+        mock_bin_positions: tuple[int, ...] | None = None,
         connection_timeout: float = 10.0,
         command_timeout: float = 3.0,
         startup_delay: float = 0.75,
@@ -150,7 +157,9 @@ class Esp32Controller:
         self._started = False
         self._closed = False
         self._connected = False
-        self._mock_transport = MockTransport(self._dispatch) if mock else None
+        self._mock_transport = (
+            MockTransport(self._dispatch, bin_positions=mock_bin_positions) if mock else None
+        )
 
     def start(self) -> None:
         """Start connection management. Repeated calls are safe."""
@@ -238,6 +247,10 @@ class Esp32Controller:
         self, steps: int, *, timeout: Optional[float] = None
     ) -> Dict[str, Any]:
         return self.send_command("carousel.move", timeout=timeout, steps=steps)
+
+    def carousel_bin(self, index: int, *, timeout: Optional[float] = None) -> Dict[str, Any]:
+        """Request a calibrated logical bin explicitly. Never called by AI predictions."""
+        return self.send_command("carousel.bin", timeout=timeout, bin=index)
 
     def carousel_home(
         self,

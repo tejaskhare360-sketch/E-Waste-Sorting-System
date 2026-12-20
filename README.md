@@ -11,6 +11,12 @@ An AI-powered automated e-waste sorting and recycling system.
 5. Scrap Metals
 6. Others
 
+The list defines logical bin indexes 0 through 5 in the same order. The model
+still trains on the first five categories. Others is the low-confidence review
+fallback and is not sellable inventory. Physical carousel offsets must be
+measured before bin selection can be used. See the
+[firmware notes](firmware/esp32/README.md).
+
 ## System Workflow
 
 1. Object detection using IR sensors.

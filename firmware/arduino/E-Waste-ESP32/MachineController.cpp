@@ -1,0 +1,288 @@
+#include "MachineController.h"
+
+#include <string.h>
+
+#include "Config.h"
+
+namespace {
+bool isCarouselOperation(MachineMode mode) {
+  return mode == MachineMode::CarouselMove ||
+         mode == MachineMode::CarouselHome;
+}
+
+bool binLayoutCalibrated() {
+  for (uint8_t i = 0; i < Config::BIN_COUNT; ++i) {
+    const int32_t position = Config::BIN_POSITION_STEPS[i];
+    if (position == Config::UNCALIBRATED_BIN_POSITION ||
+        position < -Config::MAX_CAROUSEL_COMMAND_STEPS ||
+        position > Config::MAX_CAROUSEL_COMMAND_STEPS) return false;
+    for (uint8_t j = 0; j < i; ++j) {
+      if (position == Config::BIN_POSITION_STEPS[j]) return false;
+    }
+  }
+  return true;
+}
+}  // namespace
+
+void MachineController::begin() {
+  protocol_.begin();
+  sensors_.begin();
+  actuators_.begin();
+  display_.begin();
+  mode_ = MachineMode::Idle;
+  actuators_.setIndicators(true, false);
+  protocol_.sendStateEvent("ready");
+}
+
+void MachineController::update() {
+  SensorEvent events[3];
+  const size_t eventCount =
+      sensors_.update(millis(), events, sizeof(events) / sizeof(events[0]));
+  for (size_t index = 0; index < eventCount; ++index) {
+    protocol_.sendSensorEvent(events[index]);
+  }
+
+  Command command;
+  if (protocol_.readCommand(command)) {
+    handleCommand(command);
+  }
+
+  const SensorSnapshot snapshot = sensors_.snapshot();
+  const CarouselResult result =
+      actuators_.updateCarousel(snapshot.limitActive, micros());
+  if (result != CarouselResult::None) {
+    finishOperation(result);
+  }
+
+  updateOutputsAndDisplay(millis());
+}
+
+void MachineController::handleCommand(const Command& command) {
+  if (strcmp(command.name, "system.status") == 0) {
+    sendStatus();
+    return;
+  }
+
+  if (strcmp(command.name, "system.estop") == 0) {
+    if (mode_ != MachineMode::EmergencyStop) {
+      actuators_.emergencyStop();
+      abortOperation("estop");
+      mode_ = MachineMode::EmergencyStop;
+      actuators_.setIndicators(false, true);
+      protocol_.sendStateEvent("estop");
+    }
+    protocol_.sendAck(command);
+    return;
+  }
+
+  if (strcmp(command.name, "system.estop.reset") == 0) {
+    if (mode_ != MachineMode::EmergencyStop) {
+      protocol_.sendError(command, "not_stopped", "Emergency stop is not active");
+      return;
+    }
+    const SensorSnapshot snapshot = sensors_.snapshot();
+    if (snapshot.ir1Active || snapshot.ir2Active) {
+      protocol_.sendError(command, "sensors_active",
+                          "Clear both IR sensors before resetting estop");
+      return;
+    }
+    mode_ = MachineMode::Idle;
+    actuators_.setIndicators(true, false);
+    protocol_.sendAck(command);
+    protocol_.sendStateEvent("ready");
+    return;
+  }
+
+  // Stop commands remain accepted while the emergency-stop latch is active.
+  if (strcmp(command.name, "conveyor.stop") == 0) {
+    actuators_.stopConveyor();
+    protocol_.sendAck(command);
+    return;
+  }
+
+  if (rejectIfStopped(command)) return;
+
+  if (strcmp(command.name, "conveyor.start") == 0) {
+    actuators_.startConveyor();
+    protocol_.sendAck(command);
+    return;
+  }
+  if (strcmp(command.name, "carousel.bin") == 0) {
+    if (!command.hasBin || command.bin >= Config::BIN_COUNT) {
+      protocol_.sendError(command, "invalid_bin", "bin must be an integer from 0 to 5");
+      return;
+    }
+    if (mode_ != MachineMode::Idle) {
+      protocol_.sendError(command, "busy", "Carousel is already active");
+      return;
+    }
+    if (!binLayoutCalibrated()) {
+      protocol_.sendError(command, "bins_uncalibrated", "Bin positions require calibration");
+      return;
+    }
+    if (!actuators_.carouselPositionKnown()) {
+      protocol_.sendError(command, "position_unknown", "Home carousel before selecting a bin");
+      return;
+    }
+    const int64_t delta = static_cast<int64_t>(Config::BIN_POSITION_STEPS[command.bin]) -
+                          actuators_.carouselPosition();
+    if (delta < -Config::MAX_CAROUSEL_COMMAND_STEPS ||
+        delta > Config::MAX_CAROUSEL_COMMAND_STEPS) {
+      protocol_.sendError(command, "step_limit", "Bin move exceeds configured command limit");
+      return;
+    }
+    if (delta != 0 && !actuators_.startCarouselMove(static_cast<int32_t>(delta))) {
+      protocol_.sendError(command, "busy", "Carousel is already active");
+      return;
+    }
+    mode_ = MachineMode::CarouselMove;
+    beginOperation(command);
+    protocol_.sendAck(command);
+    if (delta == 0) finishOperation(CarouselResult::MoveComplete);
+    return;
+  }
+  if (strcmp(command.name, "carousel.move") == 0) {
+    if (!command.hasSteps || command.steps == 0) {
+      protocol_.sendError(command, "invalid_steps",
+                          "carousel.move requires nonzero integer steps");
+      return;
+    }
+    const int64_t magnitude = command.steps > 0
+                                  ? static_cast<int64_t>(command.steps)
+                                  : -static_cast<int64_t>(command.steps);
+    if (magnitude > Config::MAX_CAROUSEL_COMMAND_STEPS) {
+      protocol_.sendError(command, "step_limit",
+                          "steps exceeds configured command limit");
+      return;
+    }
+    if (mode_ != MachineMode::Idle) {
+      protocol_.sendError(command, "busy", "Carousel is already active");
+      return;
+    }
+    if (!actuators_.startCarouselMove(command.steps)) {
+      protocol_.sendError(command, "busy", "Carousel is already active");
+      return;
+    }
+    mode_ = MachineMode::CarouselMove;
+    beginOperation(command);
+    protocol_.sendAck(command);
+    return;
+  }
+  if (strcmp(command.name, "carousel.stop") == 0) {
+    if (isCarouselOperation(mode_)) {
+      actuators_.stopCarousel();
+      protocol_.sendAck(command);
+      abortOperation("requested");
+      mode_ = MachineMode::Idle;
+      return;
+    }
+    protocol_.sendAck(command);
+    return;
+  }
+  if (strcmp(command.name, "carousel.home") == 0) {
+    if (!command.hasDirection ||
+        (command.direction != -1 && command.direction != 1) ||
+        !command.hasMaxSteps || command.maxSteps == 0 ||
+        command.maxSteps > Config::MAX_CAROUSEL_HOME_STEPS) {
+      protocol_.sendError(
+          command, "invalid_home_parameters",
+          "carousel.home requires direction (-1 or 1) and max_steps");
+      return;
+    }
+    if (mode_ != MachineMode::Idle) {
+      protocol_.sendError(command, "busy", "Carousel is already active");
+      return;
+    }
+    const bool started = actuators_.startCarouselHome(
+        command.direction, command.maxSteps, sensors_.snapshot().limitActive);
+    if (!started) {
+      protocol_.sendError(command, "busy", "Carousel is already active");
+      return;
+    }
+    if (actuators_.carouselBusy()) {
+      mode_ = MachineMode::CarouselHome;
+      beginOperation(command);
+    } else {
+      // The switch was already active, so homing completed without motion.
+      activeOperation_ = command;
+      protocol_.sendAck(command);
+      finishOperation(CarouselResult::HomeComplete);
+      return;
+    }
+    protocol_.sendAck(command);
+    return;
+  }
+  if (strcmp(command.name, "servo.set") == 0) {
+    if (!command.hasServo || !command.hasAngle || command.servo < 1 ||
+        command.servo > 2 || command.angle < 0 || command.angle > 180) {
+      protocol_.sendError(command, "invalid_servo_parameters",
+                          "servo.set requires servo 1 or 2 and angle 0..180");
+      return;
+    }
+    if (!actuators_.setServo(command.servo, command.angle)) {
+      protocol_.sendError(command, "servo_failed", "Servo command rejected");
+      return;
+    }
+    protocol_.sendAck(command);
+    return;
+  }
+
+  protocol_.sendError(command, "unknown_command", "Command is not supported");
+}
+
+void MachineController::sendStatus() {
+  protocol_.sendStatus(
+      mode_, sensors_.snapshot(), actuators_.conveyorRunning(),
+      actuators_.carouselBusy(), actuators_.carouselHoming(),
+      actuators_.carouselPosition(), actuators_.carouselPositionKnown(),
+      actuators_.servoAngle(1), actuators_.servoAngle(2));
+}
+
+void MachineController::updateOutputsAndDisplay(uint32_t nowMs) {
+  const bool stopped = mode_ == MachineMode::EmergencyStop;
+  actuators_.setIndicators(!stopped, stopped);
+  display_.update(nowMs, mode_, sensors_.snapshot(),
+                  actuators_.conveyorRunning(), actuators_.carouselBusy(),
+                  actuators_.carouselPosition(),
+                  actuators_.carouselPositionKnown());
+}
+
+void MachineController::beginOperation(const Command& command) {
+  activeOperation_ = command;
+}
+
+void MachineController::finishOperation(CarouselResult result) {
+  if (!isCarouselOperation(mode_) && result != CarouselResult::HomeComplete) {
+    return;
+  }
+  const char* commandName = activeOperation_.name;
+  const char* resultName = "completed";
+  const char* reason = nullptr;
+  if (result == CarouselResult::HomeTimeout) {
+    resultName = "failed";
+    reason = "home_timeout";
+  }
+  protocol_.sendOperationEvent(
+      activeOperation_.hasId, activeOperation_.id, commandName, resultName,
+      reason, actuators_.carouselPosition(),
+      actuators_.carouselPositionKnown());
+  mode_ = MachineMode::Idle;
+  activeOperation_ = Command{};
+}
+
+void MachineController::abortOperation(const char* reason) {
+  if (!isCarouselOperation(mode_)) return;
+  const char* commandName = activeOperation_.name;
+  protocol_.sendOperationEvent(
+      activeOperation_.hasId, activeOperation_.id, commandName, "aborted",
+      reason, actuators_.carouselPosition(),
+      actuators_.carouselPositionKnown());
+  activeOperation_ = Command{};
+}
+
+bool MachineController::rejectIfStopped(const Command& command) {
+  if (mode_ != MachineMode::EmergencyStop) return false;
+  protocol_.sendError(command, "estop_active",
+                      "Reset emergency stop before motion commands");
+  return true;
+}

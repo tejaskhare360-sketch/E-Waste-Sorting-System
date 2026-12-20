@@ -79,6 +79,7 @@
         <div class="status-grid">
           <div class="status-card"><strong>Predicted category</strong><span id="predicted" class="value">—</span></div>
           <div class="status-card"><strong>Candidate category</strong><span id="candidate" class="value">—</span></div>
+          <div class="status-card"><strong>Logical bin</strong><span id="logical-bin" class="value">—</span></div>
           <div class="status-card"><strong>Confidence score</strong><span id="confidence" class="value">—</span></div>
           <div class="status-card"><strong>Confidence threshold</strong><span id="threshold" class="value">—</span></div>
           <div class="status-card"><strong>Review status</strong><span id="decision" class="value">—</span></div>
@@ -157,6 +158,7 @@
         const prediction = status.ai.prediction;
         $('predicted').textContent = prediction ? prediction.category : '—';
         $('candidate').textContent = prediction ? prediction.candidate_category : '—';
+        $('logical-bin').textContent = prediction?.bin_index != null ? `${prediction.bin_index}${prediction.needs_review ? ' · review only' : ''}` : '—';
         $('confidence').textContent = prediction ? `${(prediction.confidence * 100).toFixed(1)}% (model score)` : '—';
         $('decision').textContent = prediction ? (prediction.needs_review ? 'NEEDS REVIEW' : 'ACCEPTED · MANUAL OPERATION STILL REQUIRED') : '—';
         const threshold = status.ai.confidence_threshold;

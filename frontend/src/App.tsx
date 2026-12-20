@@ -368,9 +368,9 @@ function AdminDashboard({
   const successful = events.filter((event) => event.sorting_status === 'success').length;
   const needsReview = events.filter((event) => event.sorting_status === 'needs_review').length;
   const failed = events.filter((event) => event.sorting_status === 'failed').length;
-  const categoryStats = MATERIAL_CATEGORIES.map((category) => ({
+  const categoryStats = [...categories].sort((a, b) => (a.bin_index ?? 99) - (b.bin_index ?? 99)).map((category) => ({
     name: category.name,
-    label: displayCategory(category.name),
+    label: category.name === 'Others' ? 'Others · review' : displayCategory(category.name),
     count: events.filter((event) => event.category === category.name).length,
   }));
   const maxCategory = Math.max(1, ...categoryStats.map((item) => item.count));
@@ -409,6 +409,7 @@ function AdminDashboard({
             <div className={`prediction-decision ${prediction.needs_review ? 'review' : 'accepted'}`}><span>{prediction.needs_review ? <CircleAlert size={18} /> : <CircleCheck size={18} />}</span><div><strong>{prediction.needs_review ? 'Needs manual review' : 'Candidate accepted'}</strong><small>Experimental classifier · not machine accuracy</small></div></div>
             <div className="prediction-result"><span>Predicted category</span><strong>{displayCategory(prediction.category)}</strong></div>
             <div className="prediction-result"><span>Candidate category</span><strong>{displayCategory(prediction.candidate_category)}</strong></div>
+            {prediction.bin_index != null && <div className="prediction-result"><span>Logical bin</span><strong>{prediction.bin_index}{prediction.needs_review ? ' · review only' : ''}</strong></div>}
             <div className="confidence-row"><div><span>Confidence score</span><strong>{(prediction.confidence * 100).toFixed(1)}%</strong></div><div><span>Review threshold</span><strong>{(prediction.confidence_threshold * 100).toFixed(1)}%</strong></div></div>
             <div className="confidence-track"><span style={{ width: `${Math.min(100, Math.max(0, prediction.confidence * 100))}%` }} /></div>
             <p className="prediction-footnote">Confidence is a model score, not accuracy. No prediction is sent to hardware automatically.</p>

@@ -95,6 +95,11 @@ bool SerialProtocol::readCommand(Command& command) {
       command.hasMaxSteps = maxSteps.is<uint32_t>();
       if (command.hasMaxSteps) command.maxSteps = maxSteps.as<uint32_t>();
     }
+    JsonVariantConst bin = document["bin"];
+    if (!bin.isNull()) {
+      command.hasBin = bin.is<uint8_t>();
+      if (command.hasBin) command.bin = bin.as<uint8_t>();
+    }
     JsonVariantConst servo = document["servo"];
     if (!servo.isNull()) {
       command.hasServo = servo.is<uint8_t>();

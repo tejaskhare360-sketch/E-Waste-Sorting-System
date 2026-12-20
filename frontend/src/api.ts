@@ -1,6 +1,7 @@
 export type Category = {
   id: number;
   name: string;
+  bin_index?: number | null;
 };
 
 export type InventoryAvailability = 'available' | 'reserved' | 'sold';
@@ -40,6 +41,8 @@ export type Prediction = {
   accepted: boolean;
   needs_review: boolean;
   confidence_scores: Record<string, number>;
+  bin_index?: number;
+  candidate_bin_index?: number;
 };
 
 export type EdgeAgentStatus = {

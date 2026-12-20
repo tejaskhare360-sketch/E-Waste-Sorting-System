@@ -52,3 +52,11 @@
 | Green LED | 5 |
 
 **Note:** Pin assignments are provisional and must be verified against the actual wiring.
+
+## Carousel bins
+
+The logical order is 0 PCBs, 1 Wires, 2 Cells and Batteries, 3 Plastic Scrap,
+4 Scrap Metals, and 5 Others. Others requires review. Physical placement and
+signed half-step offsets from the home switch are not specified here. Verify
+the installed order and measure all six offsets before configuring
+`firmware/esp32/include/Config.h`.

@@ -29,6 +29,7 @@ def test_health_and_seeded_categories(client):
         "Scrap Metals",
         "Others",
     ]
+    assert [category["bin_index"] for category in categories.json()] == list(range(6))
 
 
 def test_successful_sorting_event_creates_inventory(client):

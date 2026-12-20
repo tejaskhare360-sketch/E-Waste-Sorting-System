@@ -35,9 +35,20 @@ The conveyor's default forward direction is configurable in `Config.h`. A
 home command requires Python to provide the direction and maximum step count.
 Servo commands require an explicit angle from 0 to 180 degrees; their usable
 mechanical range must be set by the host/operator for the installed linkage.
-Carousel movement uses relative half-steps. Slot angles, category mapping, and
-the number of steps per bin are not defined by the hardware document and are
-left to Python configuration.
+Carousel movement uses relative half-steps. The logical bin order is 0 PCBs,
+1 Wires, 2 Cells and Batteries, 3 Plastic Scrap, 4 Scrap Metals, and 5 Others.
+Others remains a review destination. The physical positions are not documented.
+Measure each signed half-step offset from the home switch and set all six
+`BIN_POSITION_STEPS` entries in `include/Config.h` before using `carousel.bin`.
+The default uncalibrated entries reject bin moves. A known home position is
+required. Offsets must be distinct and within ±100000 half-steps, and each move
+must also fit the command limit. Verify the physical bin order during commissioning.
+
+`firmware/esp32/bin_layout.json` defines the logical category order. After
+editing it, run `python firmware/sync_bin_layout.py` from the repository root
+to generate the firmware and Python indexes. Then run
+`python firmware/sync_arduino.py` to refresh the Arduino sketch. Use each
+script with `--check` to verify the generated files.
 
 ## Build and upload
 
@@ -59,6 +70,7 @@ optional `id` is copied into acknowledgements, errors, and operation events.
 | `conveyor.stop` | `{"id":3,"cmd":"conveyor.stop"}` | Stops the conveyor. |
 | `carousel.home` | `{"id":4,"cmd":"carousel.home","direction":-1,"max_steps":5000}` | Seeks the limit switch for at most `max_steps`. Direction must be `-1` or `1`. |
 | `carousel.move` | `{"id":5,"cmd":"carousel.move","steps":1024}` | Moves a relative number of half-steps. Negative steps reverse direction. |
+| `carousel.bin` | `{"id":10,"cmd":"carousel.bin","bin":0}` | Selects a calibrated logical bin from 0 to 5 after homing. Rejects uncalibrated layouts and unknown positions. |
 | `carousel.stop` | `{"id":9,"cmd":"carousel.stop"}` | Stops an active carousel operation. |
 | `servo.set` | `{"id":6,"cmd":"servo.set","servo":1,"angle":90}` | Attaches the selected servo and sets its angle. |
 | `system.estop` | `{"id":7,"cmd":"system.estop"}` | Latches the software emergency stop. |

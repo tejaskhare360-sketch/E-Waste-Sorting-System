@@ -31,6 +31,8 @@ struct Command {
   int8_t direction = 0;
   bool hasMaxSteps = false;
   uint32_t maxSteps = 0;
+  bool hasBin = false;
+  uint8_t bin = 0;
   bool hasServo = false;
   uint8_t servo = 0;
   bool hasAngle = false;

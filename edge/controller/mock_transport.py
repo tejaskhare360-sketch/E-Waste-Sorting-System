@@ -4,10 +4,20 @@ from __future__ import annotations
 
 from typing import Any, Callable, Dict, Optional
 
+from edge.bin_layout import BIN_CATEGORIES
+
 
 class MockTransport:
-    def __init__(self, emit: Callable[[Dict[str, Any]], None]) -> None:
+    def __init__(self, emit: Callable[[Dict[str, Any]], None], *,
+                 bin_positions: tuple[int, ...] | None = None) -> None:
+        if bin_positions is not None and (
+            len(bin_positions) != len(BIN_CATEGORIES)
+            or any(type(p) is not int or abs(p) > 100000 for p in bin_positions)
+            or len(set(bin_positions)) != len(bin_positions)
+        ):
+            raise ValueError("mock bin positions must be six distinct offsets within ±100000")
         self._emit = emit
+        self._bin_positions = bin_positions
         self._connected = False
         self._estop = False
         self._conveyor_running = False
@@ -77,6 +87,17 @@ class MockTransport:
             if self._carousel_position_known:
                 self._carousel_position += payload["steps"]
             self._operation(command_id, command, "completed")
+        elif command == "carousel.bin":
+            if self._bin_positions is None:
+                self._error(command_id, command, "bins_uncalibrated", "Bin positions require calibration")
+            elif not self._carousel_position_known:
+                self._error(command_id, command, "position_unknown", "Home carousel before selecting a bin")
+            elif abs(self._bin_positions[payload["bin"]] - self._carousel_position) > 100000:
+                self._error(command_id, command, "step_limit", "Bin move exceeds configured command limit")
+            else:
+                self._carousel_position = self._bin_positions[payload["bin"]]
+                self._ack(command_id, command)
+                self._operation(command_id, command, "completed")
         elif command == "carousel.home":
             self._carousel_position = 0
             self._carousel_position_known = True

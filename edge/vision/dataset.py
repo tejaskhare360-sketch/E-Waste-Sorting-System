@@ -8,13 +8,9 @@ from typing import Optional, Tuple
 
 import tensorflow as tf
 
-CATEGORIES: Tuple[str, ...] = (
-    "PCBs",
-    "Wires",
-    "Cells and Batteries",
-    "Plastic Scrap",
-    "Scrap Metals",
-)
+from edge.bin_layout import TRAINED_CATEGORIES
+
+CATEGORIES: Tuple[str, ...] = TRAINED_CATEGORIES
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".gif"}
 

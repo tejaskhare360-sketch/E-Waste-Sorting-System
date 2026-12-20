@@ -9,6 +9,19 @@ bool isCarouselOperation(MachineMode mode) {
   return mode == MachineMode::CarouselMove ||
          mode == MachineMode::CarouselHome;
 }
+
+bool binLayoutCalibrated() {
+  for (uint8_t i = 0; i < Config::BIN_COUNT; ++i) {
+    const int32_t position = Config::BIN_POSITION_STEPS[i];
+    if (position == Config::UNCALIBRATED_BIN_POSITION ||
+        position < -Config::MAX_CAROUSEL_COMMAND_STEPS ||
+        position > Config::MAX_CAROUSEL_COMMAND_STEPS) return false;
+    for (uint8_t j = 0; j < i; ++j) {
+      if (position == Config::BIN_POSITION_STEPS[j]) return false;
+    }
+  }
+  return true;
+}
 }  // namespace
 
 void MachineController::begin() {
@@ -92,6 +105,40 @@ void MachineController::handleCommand(const Command& command) {
   if (strcmp(command.name, "conveyor.start") == 0) {
     actuators_.startConveyor();
     protocol_.sendAck(command);
+    return;
+  }
+  if (strcmp(command.name, "carousel.bin") == 0) {
+    if (!command.hasBin || command.bin >= Config::BIN_COUNT) {
+      protocol_.sendError(command, "invalid_bin", "bin must be an integer from 0 to 5");
+      return;
+    }
+    if (mode_ != MachineMode::Idle) {
+      protocol_.sendError(command, "busy", "Carousel is already active");
+      return;
+    }
+    if (!binLayoutCalibrated()) {
+      protocol_.sendError(command, "bins_uncalibrated", "Bin positions require calibration");
+      return;
+    }
+    if (!actuators_.carouselPositionKnown()) {
+      protocol_.sendError(command, "position_unknown", "Home carousel before selecting a bin");
+      return;
+    }
+    const int64_t delta = static_cast<int64_t>(Config::BIN_POSITION_STEPS[command.bin]) -
+                          actuators_.carouselPosition();
+    if (delta < -Config::MAX_CAROUSEL_COMMAND_STEPS ||
+        delta > Config::MAX_CAROUSEL_COMMAND_STEPS) {
+      protocol_.sendError(command, "step_limit", "Bin move exceeds configured command limit");
+      return;
+    }
+    if (delta != 0 && !actuators_.startCarouselMove(static_cast<int32_t>(delta))) {
+      protocol_.sendError(command, "busy", "Carousel is already active");
+      return;
+    }
+    mode_ = MachineMode::CarouselMove;
+    beginOperation(command);
+    protocol_.sendAck(command);
+    if (delta == 0) finishOperation(CarouselResult::MoveComplete);
     return;
   }
   if (strcmp(command.name, "carousel.move") == 0) {
@@ -208,10 +255,7 @@ void MachineController::finishOperation(CarouselResult result) {
   if (!isCarouselOperation(mode_) && result != CarouselResult::HomeComplete) {
     return;
   }
-  const char* commandName =
-      mode_ == MachineMode::CarouselHome || result == CarouselResult::HomeComplete
-          ? "carousel.home"
-          : "carousel.move";
+  const char* commandName = activeOperation_.name;
   const char* resultName = "completed";
   const char* reason = nullptr;
   if (result == CarouselResult::HomeTimeout) {
@@ -228,9 +272,7 @@ void MachineController::finishOperation(CarouselResult result) {
 
 void MachineController::abortOperation(const char* reason) {
   if (!isCarouselOperation(mode_)) return;
-  const char* commandName = mode_ == MachineMode::CarouselHome
-                                ? "carousel.home"
-                                : "carousel.move";
+  const char* commandName = activeOperation_.name;
   protocol_.sendOperationEvent(
       activeOperation_.hasId, activeOperation_.id, commandName, "aborted",
       reason, actuators_.carouselPosition(),

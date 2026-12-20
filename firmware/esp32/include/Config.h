@@ -2,6 +2,8 @@
 
 #include <Arduino.h>
 
+#include "BinLayout.h"
+
 // GPIO assignments mirror the provisional mapping in docs/HARDWARE.md.
 namespace Config {
 constexpr uint8_t IR_SENSOR_1_PIN = 34;
@@ -40,6 +42,19 @@ constexpr uint32_t LCD_REFRESH_MS = 250;
 constexpr uint32_t STEPPER_INTERVAL_US = 2000;
 constexpr int32_t MAX_CAROUSEL_COMMAND_STEPS = 100000;
 constexpr uint32_t MAX_CAROUSEL_HOME_STEPS = 100000;
+
+// Logical order follows README.md. Set all six signed half-step offsets
+// relative to the home switch only after measuring the physical carousel.
+constexpr uint8_t BIN_COUNT = BinLayout::COUNT;
+constexpr int32_t UNCALIBRATED_BIN_POSITION = INT32_MIN;
+constexpr int32_t BIN_POSITION_STEPS[BIN_COUNT] = {
+    UNCALIBRATED_BIN_POSITION,  // 0 PCBs
+    UNCALIBRATED_BIN_POSITION,  // 1 Wires
+    UNCALIBRATED_BIN_POSITION,  // 2 Cells and Batteries
+    UNCALIBRATED_BIN_POSITION,  // 3 Plastic Scrap
+    UNCALIBRATED_BIN_POSITION,  // 4 Scrap Metals
+    UNCALIBRATED_BIN_POSITION,  // 5 Others (review)
+};
 
 // A positive conveyor direction is the firmware's default "forward".
 // Change this if the assembled belt runs the opposite way.

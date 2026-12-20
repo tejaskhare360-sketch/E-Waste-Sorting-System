@@ -7,16 +7,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from edge.bin_layout import WasteCategory
 from .config import validate_camera_url
-
-
-class WasteCategory(str, Enum):
-    PCBS = "PCBs"
-    WIRES = "Wires"
-    CELLS_AND_BATTERIES = "Cells and Batteries"
-    PLASTIC_SCRAP = "Plastic Scrap"
-    SCRAP_METALS = "Scrap Metals"
-    OTHERS = "Others"
 
 
 class SortingStatus(str, Enum):

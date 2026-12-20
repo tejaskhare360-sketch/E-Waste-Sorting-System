@@ -1,0 +1,8 @@
+[
+  {"key": "PCBS", "name": "PCBs"},
+  {"key": "WIRES", "name": "Wires"},
+  {"key": "CELLS_AND_BATTERIES", "name": "Cells and Batteries"},
+  {"key": "PLASTIC_SCRAP", "name": "Plastic Scrap"},
+  {"key": "SCRAP_METALS", "name": "Scrap Metals"},
+  {"key": "OTHERS", "name": "Others", "review_only": true}
+]

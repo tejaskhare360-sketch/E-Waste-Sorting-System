@@ -12,6 +12,7 @@ import numpy as np
 import tensorflow as tf
 
 from .dataset import CATEGORIES
+from edge.bin_layout import bin_index_for_category
 
 DEFAULT_IMAGE_SIZE = (224, 224)
 DEFAULT_CONFIDENCE_THRESHOLD = 0.75
@@ -33,7 +34,11 @@ class Prediction:
     confidence_scores: Dict[str, float]
 
     def to_dict(self) -> Dict[str, Any]:
-        return asdict(self)
+        return {
+            **asdict(self),
+            "bin_index": bin_index_for_category(self.category),
+            "candidate_bin_index": bin_index_for_category(self.candidate_category),
+        }
 
 
 def build_classifier(

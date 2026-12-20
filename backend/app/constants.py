@@ -2,14 +2,7 @@
 
 from enum import Enum
 
-
-class WasteCategoryName(str, Enum):
-    PCBS = "PCBs"
-    WIRES = "Wires"
-    CELLS_AND_BATTERIES = "Cells and Batteries"
-    PLASTIC_SCRAP = "Plastic Scrap"
-    SCRAP_METALS = "Scrap Metals"
-    OTHERS = "Others"
+from .bin_layout import BIN_CATEGORIES, WasteCategory as WasteCategoryName
 
 
 class SortingStatus(str, Enum):
@@ -30,4 +23,5 @@ class OrderStatus(str, Enum):
     CANCELLED = "cancelled"
 
 
-WASTE_CATEGORIES = tuple(category.value for category in WasteCategoryName)
+WASTE_CATEGORIES = BIN_CATEGORIES
+BIN_INDEX_BY_CATEGORY = {name: index for index, name in enumerate(WASTE_CATEGORIES)}

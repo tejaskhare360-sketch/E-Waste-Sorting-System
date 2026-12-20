@@ -36,6 +36,7 @@ class CategoryRead(BaseModel):
 
     id: int
     name: str
+    bin_index: int | None
 
 
 class SortingEventCreate(StrictInputModel):
