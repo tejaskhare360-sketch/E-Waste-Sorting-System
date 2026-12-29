@@ -88,7 +88,7 @@ class MockTransport:
             if self._carousel_position_known:
                 self._carousel_position += payload["steps"]
             self._operation(command_id, command, "completed")
-        elif command == "carousel.bin":
+        elif command in ("carousel.bin", "sort.run"):
             if self._bin_positions is None:
                 self._error(command_id, command, "bins_uncalibrated", "Bin positions require calibration")
             elif not self._carousel_position_known:
@@ -97,6 +97,8 @@ class MockTransport:
                 self._error(command_id, command, "step_limit", "Bin move exceeds configured command limit")
             else:
                 self._carousel_position = self._bin_positions[payload["bin"]]
+                if command == "sort.run":
+                    self._conveyor_running = False
                 self._ack(command_id, command)
                 self._operation(command_id, command, "completed")
         elif command == "carousel.home":

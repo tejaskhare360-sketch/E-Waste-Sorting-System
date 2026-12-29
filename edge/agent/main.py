@@ -21,6 +21,8 @@ from .schemas import (
     CameraUrlRequest,
     ControllerConnectRequest,
     SortingRecordRequest,
+    SortRequest,
+    HomeRequest,
 )
 
 LOGGER = logging.getLogger(__name__)
@@ -83,8 +85,7 @@ def create_app(agent: EdgeAgent | None = None) -> FastAPI:
         title="E-Waste Edge Agent",
         version="1.0.0",
         description=(
-            "Local supervised camera and classifier dashboard. ESP32 access is "
-            "read-only; the agent does not command physical sorting."
+            "Local supervised camera, classification and ESP32 sorting dashboard."
         ),
         lifespan=lifespan,
     )
@@ -162,6 +163,39 @@ def create_app(agent: EdgeAgent | None = None) -> FastAPI:
     @application.get("/api/sensor-events")
     def sensor_events() -> dict[str, list[dict]]:
         return {"events": runtime.get_sensor_events()}
+
+    @application.post("/api/sort")
+    async def sort_item(payload: SortRequest) -> dict:
+        try:
+            return await runtime.sort_reviewed(payload.category.value, payload.manual_reviewed)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except Exception as exc:
+            LOGGER.warning("Sorting failed: %s", type(exc).__name__)
+            raise HTTPException(status_code=503, detail="Sort failed or outcome is unknown; inspect the machine before retrying.") from exc
+
+    @application.post("/api/controller/home")
+    async def home_controller(payload: HomeRequest) -> dict:
+        try:
+            return await runtime.home_carousel(payload.direction, payload.max_steps)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail="Homing failed or outcome is unknown.") from exc
+
+    @application.post("/api/controller/estop")
+    async def stop_controller() -> dict:
+        try:
+            return await runtime.stop_controller()
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail="Emergency stop could not be confirmed.") from exc
+
+    @application.post("/api/controller/estop/reset")
+    async def reset_controller() -> dict:
+        try:
+            return await runtime.reset_controller()
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail="Emergency stop reset was not confirmed.") from exc
 
     @application.post("/api/records", status_code=201)
     async def submit_record(payload: SortingRecordRequest) -> dict:

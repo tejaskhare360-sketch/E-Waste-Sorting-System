@@ -47,6 +47,12 @@ constexpr uint32_t MAX_CAROUSEL_HOME_STEPS = 100000;
 // current and initial phase alignment at the home switch is safe.
 constexpr bool ALLOW_UNPOWERED_HOME_HOLD = false;
 
+// Measure installed servo travel before enabling automatic sorting.
+constexpr int16_t DIVERTER_REST = -1;
+constexpr int16_t DIVERTER_PUSH = -1;
+constexpr int16_t GATE_CLOSED = -1;
+constexpr int16_t GATE_OPEN = -1;
+
 // Logical order follows README.md. Set all six signed half-step offsets
 // relative to the home switch only after measuring the physical carousel.
 constexpr uint8_t BIN_COUNT = BinLayout::COUNT;

@@ -45,10 +45,10 @@
 <body>
   <header>
     <h1>E-Waste Edge Agent</h1>
-    <p>Local supervised camera and AI interface · no automatic physical sorting</p>
+    <p>Local supervised camera and sorting interface</p>
   </header>
   <main>
-    <div class="notice"><strong>Operator review required.</strong> AI confidence is a model score, not accuracy. This agent never sends conveyor, carousel, or servo commands. Keep this dashboard on the local machine.</div>
+    <div class="notice"><strong>Operator review required.</strong> AI confidence is a model score, not accuracy. Sorting starts only on an explicit reviewed request. Keep this dashboard on the local machine.</div>
     <div class="grid">
       <section>
         <h2>Android IP Webcam</h2>
@@ -92,9 +92,9 @@
 
       <section>
         <h2>ESP32 monitor</h2>
-        <p class="small">Simulation is the default. Hardware mode only reads connection, status and sensors; motion controls are not available here.</p>
+        <p class="small">Simulation is the default. Hardware mode permits supervised homing, sorting and software emergency stop.</p>
         <label for="controller-mode">Mode</label>
-        <select id="controller-mode"><option value="simulation">Simulation (no hardware)</option><option value="hardware">ESP32 USB serial (read-only)</option></select>
+        <select id="controller-mode"><option value="simulation">Simulation (no hardware)</option><option value="hardware">ESP32 USB serial</option></select>
         <label for="serial-port">Serial port (hardware mode)</label>
         <input id="serial-port" placeholder="COM3 or /dev/ttyUSB0" autocomplete="off">
         <div class="actions">
@@ -102,6 +102,11 @@
           <button id="disconnect-controller" class="danger">Disconnect</button>
         </div>
         <p class="small">Sensor changes are monitored from the existing ESP32 controller protocol.</p>
+        <label>Verified home direction <select id="home-direction"><option value="">Select direction</option><option value="-1">-1</option><option value="1">+1</option></select></label>
+        <label>Verified maximum home steps <input id="home-steps" type="number" min="1" max="100000"></label>
+        <button id="home-carousel">Home carousel</button>
+        <button id="stop-machine" class="danger">Emergency stop</button>
+        <button id="reset-machine">Reset software stop</button>
       </section>
 
       <section>
@@ -114,6 +119,7 @@
           <option>Plastic Scrap</option><option>Scrap Metals</option><option>Others</option>
         </select>
         <button id="use-candidate" type="button" class="secondary">Use AI candidate for manual review</button>
+        <button id="run-sort" type="button">Run reviewed sort</button>
         <label for="record-status">Record status</label>
         <select id="record-status">
           <option value="needs_review">Needs review</option>
@@ -206,6 +212,32 @@
       const successful = $('record-status').value === 'success';
       $('sorting-completed').required = successful;
       $('manual-reviewed').required = successful;
+    };
+    $('home-carousel').onclick = async () => {
+      const direction = Number($('home-direction').value);
+      const max_steps = Number($('home-steps').value);
+      if (!direction || !Number.isInteger(max_steps) || max_steps < 1 || max_steps > 100000) return showMessage('Enter verified homing parameters.', true);
+      try { await api('/api/controller/home', 'POST', {direction, max_steps}); showMessage('Homing completed.'); }
+      catch (error) { showMessage(error.message, true); }
+    };
+    $('stop-machine').onclick = async () => {
+      try { await api('/api/controller/estop', 'POST'); showMessage('Software emergency stop acknowledged.'); }
+      catch (error) { showMessage(error.message, true); }
+    };
+    $('reset-machine').onclick = async () => {
+      try { await api('/api/controller/estop/reset', 'POST'); showMessage('Software stop reset. Home again before sorting.'); }
+      catch (error) { showMessage(error.message, true); }
+    };
+    $('run-sort').onclick = async () => {
+      const category = $('record-category').value;
+      if (!category || !$('manual-reviewed').checked) return showMessage('Select and visually confirm the category first.', true);
+      $('run-sort').disabled = true;
+      try {
+        const result = await api('/api/sort', 'POST', {category, manual_reviewed: true});
+        showMessage(`Sorting sequence completed for ${result.category}. Verify the physical result.`);
+        $('manual-reviewed').checked = false;
+      } catch (error) { showMessage(error.message, true); }
+      finally { $('run-sort').disabled = false; }
     };
     $('submit-record').onclick = async () => {
       const category = $('record-category').value;

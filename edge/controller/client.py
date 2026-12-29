@@ -21,6 +21,7 @@ _COMMAND_PARAMETERS = {
     "conveyor.stop": set(),
     "carousel.move": {"steps"},
     "carousel.bin": {"bin"},
+    "sort.run": {"bin"},
     "carousel.home": {"direction", "max_steps"},
     "carousel.stop": set(),
     "servo.set": {"servo", "angle"},
@@ -68,7 +69,7 @@ def validate_command(command: str, parameters: Mapping[str, Any]) -> Dict[str, A
         raise ValueError(f"Invalid parameters for {command}: {'; '.join(details)}")
 
     checked = dict(parameters)
-    if command == "carousel.bin":
+    if command in ("carousel.bin", "sort.run"):
         index = checked["bin"]
         if type(index) is not int or not 0 <= index < len(BIN_CATEGORIES):
             raise ValueError("bin must be an integer in the range 0..5")
@@ -265,6 +266,13 @@ class Esp32Controller:
         payload = validate_command("carousel.bin", {"bin": index})
         return self._request(payload, self.command_timeout, operation_timeout=timeout)
 
+    def sort_run(self, index: int, *, timeout: float = 250.0) -> Dict[str, Any]:
+        """Run a calibrated firmware sorting cycle and await its completion."""
+        if timeout <= 0:
+            raise ValueError("timeout must be positive")
+        return self._request(validate_command("sort.run", {"bin": index}),
+                             self.command_timeout, operation_timeout=timeout)
+
     def carousel_home(
         self,
         direction: int,
@@ -278,6 +286,10 @@ class Esp32Controller:
             direction=direction,
             max_steps=max_steps,
         )
+
+    def carousel_home_and_wait(self, direction: int, max_steps: int) -> Dict[str, Any]:
+        payload = validate_command("carousel.home", {"direction": direction, "max_steps": max_steps})
+        return self._request(payload, self.command_timeout, operation_timeout=240.0)
 
     def carousel_stop(self, *, timeout: Optional[float] = None) -> Dict[str, Any]:
         return self.send_command("carousel.stop", timeout=timeout)

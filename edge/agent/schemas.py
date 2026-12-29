@@ -58,6 +58,16 @@ class SortingRecordRequest(StrictRequest):
     sorting_completed: bool = False
 
 
+class SortRequest(StrictRequest):
+    category: WasteCategory
+    manual_reviewed: bool = False
+
+
+class HomeRequest(StrictRequest):
+    direction: Literal[-1, 1]
+    max_steps: int = Field(ge=1, le=100000)
+
+
 class AgentStatus(BaseModel):
     machine: dict
     camera: dict

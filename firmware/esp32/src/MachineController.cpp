@@ -7,7 +7,14 @@
 namespace {
 bool isCarouselOperation(MachineMode mode) {
   return mode == MachineMode::CarouselMove ||
-         mode == MachineMode::CarouselHome;
+         mode == MachineMode::CarouselHome || mode == MachineMode::Sorting;
+}
+
+bool servoLayoutCalibrated() {
+  const int16_t angles[] = {Config::DIVERTER_REST, Config::DIVERTER_PUSH,
+                            Config::GATE_CLOSED, Config::GATE_OPEN};
+  for (int16_t angle : angles) if (angle < 0 || angle > 180) return false;
+  return true;
 }
 
 bool binLayoutCalibrated() {
@@ -39,6 +46,16 @@ void MachineController::update() {
   const size_t eventCount =
       sensors_.update(millis(), events, sizeof(events) / sizeof(events[0]));
   for (size_t index = 0; index < eventCount; ++index) {
+    // Restore the conveyor's entry/camera behavior on debounced edges.
+    // IR2 takes priority if both sensors become active together.
+    if (mode_ != MachineMode::EmergencyStop && events[index].active) {
+      if (!sortActive_ && strcmp(events[index].name, "ir1") == 0 &&
+          !sensors_.snapshot().ir2Active) {
+        actuators_.startConveyor();
+      } else if (strcmp(events[index].name, "ir2") == 0) {
+        actuators_.stopConveyor();
+      }
+    }
     protocol_.sendSensorEvent(events[index]);
   }
 
@@ -53,6 +70,7 @@ void MachineController::update() {
   if (result != CarouselResult::None) {
     finishOperation(result);
   }
+  updateSort(millis());
 
   updateOutputsAndDisplay(millis());
 }
@@ -67,6 +85,8 @@ void MachineController::handleCommand(const Command& command) {
     if (mode_ != MachineMode::EmergencyStop) {
       actuators_.emergencyStop();
       abortOperation("estop");
+      sortActive_ = false;
+      sortStage_ = 0;
       mode_ = MachineMode::EmergencyStop;
       actuators_.setIndicators(false, true);
       protocol_.sendStateEvent("estop");
@@ -103,11 +123,16 @@ void MachineController::handleCommand(const Command& command) {
   if (rejectIfStopped(command)) return;
 
   if (strcmp(command.name, "conveyor.start") == 0) {
+    if (sortActive_) {
+      protocol_.sendError(command, "busy", "Sorting is active");
+      return;
+    }
     actuators_.startConveyor();
     protocol_.sendAck(command);
     return;
   }
-  if (strcmp(command.name, "carousel.bin") == 0) {
+  const bool runSort = strcmp(command.name, "sort.run") == 0;
+  if (strcmp(command.name, "carousel.bin") == 0 || runSort) {
     if (!command.hasBin || command.bin >= Config::BIN_COUNT) {
       protocol_.sendError(command, "invalid_bin", "bin must be an integer from 0 to 5");
       return;
@@ -118,6 +143,14 @@ void MachineController::handleCommand(const Command& command) {
     }
     if (!binLayoutCalibrated()) {
       protocol_.sendError(command, "bins_uncalibrated", "Bin positions require calibration");
+      return;
+    }
+    if (runSort && !servoLayoutCalibrated()) {
+      protocol_.sendError(command, "servos_uncalibrated", "Servo positions require calibration");
+      return;
+    }
+    if (runSort && (!sensors_.snapshot().ir2Active || actuators_.conveyorRunning())) {
+      protocol_.sendError(command, "item_not_ready", "IR2 must be active and conveyor stopped");
       return;
     }
     if (!actuators_.carouselPositionKnown()) {
@@ -135,6 +168,8 @@ void MachineController::handleCommand(const Command& command) {
       protocol_.sendError(command, "busy", "Carousel is already active");
       return;
     }
+    sortActive_ = runSort;
+    if (runSort) actuators_.stopConveyor();
     mode_ = MachineMode::CarouselMove;
     beginOperation(command);
     protocol_.sendAck(command);
@@ -169,6 +204,10 @@ void MachineController::handleCommand(const Command& command) {
     return;
   }
   if (strcmp(command.name, "carousel.stop") == 0) {
+    if (sortActive_) {
+      protocol_.sendError(command, "busy", "Use emergency stop to abort sorting");
+      return;
+    }
     if (isCarouselOperation(mode_)) {
       actuators_.stopCarousel();
       protocol_.sendAck(command);
@@ -215,6 +254,10 @@ void MachineController::handleCommand(const Command& command) {
     return;
   }
   if (strcmp(command.name, "servo.set") == 0) {
+    if (sortActive_) {
+      protocol_.sendError(command, "busy", "Sorting is active");
+      return;
+    }
     if (!command.hasServo || !command.hasAngle || command.servo < 1 ||
         command.servo > 2 || command.angle < 0 || command.angle > 180) {
       protocol_.sendError(command, "invalid_servo_parameters",
@@ -254,6 +297,14 @@ void MachineController::beginOperation(const Command& command) {
 }
 
 void MachineController::finishOperation(CarouselResult result) {
+  if (sortActive_ && result == CarouselResult::MoveComplete && sortStage_ == 0) {
+    mode_ = MachineMode::Sorting;
+    actuators_.setServo(2, Config::GATE_CLOSED);
+    actuators_.setServo(1, Config::DIVERTER_REST);
+    sortStage_ = 1;
+    sortStageAt_ = millis();
+    return;
+  }
   if (!isCarouselOperation(mode_) && result != CarouselResult::HomeComplete) {
     return;
   }
@@ -270,6 +321,24 @@ void MachineController::finishOperation(CarouselResult result) {
       actuators_.carouselPositionKnown());
   mode_ = MachineMode::Idle;
   activeOperation_ = Command{};
+}
+
+void MachineController::updateSort(uint32_t nowMs) {
+  if (!sortActive_ || mode_ != MachineMode::Sorting) return;
+  const uint32_t delays[] = {300, 500, 1000, 400, 400};
+  if (static_cast<uint32_t>(nowMs - sortStageAt_) < delays[sortStage_ - 1]) return;
+  sortStageAt_ = nowMs;
+  switch (sortStage_++) {
+    case 1: actuators_.setServo(1, Config::DIVERTER_PUSH); break;
+    case 2: actuators_.setServo(2, Config::GATE_OPEN); break;
+    case 3: actuators_.setServo(2, Config::GATE_CLOSED); break;
+    case 4: actuators_.setServo(1, Config::DIVERTER_REST); break;
+    case 5:
+      sortActive_ = false;
+      sortStage_ = 0;
+      finishOperation(CarouselResult::MoveComplete);
+      break;
+  }
 }
 
 void MachineController::abortOperation(const char* reason) {

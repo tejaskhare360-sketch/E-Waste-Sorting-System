@@ -21,6 +21,10 @@ class MachineController {
   void finishOperation(CarouselResult result);
   void abortOperation(const char* reason);
   bool rejectIfStopped(const Command& command);
+  void updateSort(uint32_t nowMs);
+  bool sortActive_ = false;
+  uint8_t sortStage_ = 0;
+  uint32_t sortStageAt_ = 0;
 
   SensorMonitor sensors_;
   ActuatorController actuators_;

@@ -11,6 +11,8 @@ const char* modeName(MachineMode mode) {
       return "carousel_move";
     case MachineMode::CarouselHome:
       return "carousel_home";
+    case MachineMode::Sorting:
+      return "sorting";
     case MachineMode::EmergencyStop:
       return "estop";
   }

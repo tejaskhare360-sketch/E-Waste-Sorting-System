@@ -1,8 +1,4 @@
-"""Camera, AI, ESP32 status, and backend coordination for the edge agent.
-
-The runtime deliberately provides no conveyor, carousel, or servo command path.
-ESP32 communication is limited to connection, status, and sensor monitoring.
-"""
+"""Camera, AI, supervised ESP32 sorting and backend coordination."""
 
 from __future__ import annotations
 
@@ -22,6 +18,7 @@ import httpx
 import numpy as np
 
 from edge.controller import Esp32Controller
+from edge.bin_layout import bin_index_for_category
 from edge.vision.ip_webcam import AndroidIpWebcam
 
 from .config import ConfigStore, validate_camera_url
@@ -144,10 +141,12 @@ class EdgeAgent:
         self._controller_status: dict[str, Any] | None = None
         self._controller_error: str | None = None
         self._controller_monitor: threading.Thread | None = None
+        self._sort_lock = threading.Lock()
+        self._sort_needs_clear = False
         self._sensor_events: queue.Queue[dict[str, Any]] = queue.Queue()
 
     def start(self) -> None:
-        """Load AI once, then start the safe mock/read-only ESP32 monitor."""
+        """Load AI once, then start the ESP32 monitor."""
         with self._condition:
             if self._started:
                 return
@@ -415,7 +414,7 @@ class EdgeAgent:
         port: str | None = None,
         connection_timeout: float = 3.0,
     ) -> None:
-        """Select safe mock mode or connect the controller for read-only status."""
+        """Select simulation or connect the ESP32 controller."""
         if mode not in {"simulation", "hardware"}:
             raise ValueError("mode must be 'simulation' or 'hardware'")
         normalized_port = (port or "").strip() or None
@@ -424,7 +423,8 @@ class EdgeAgent:
         self.disconnect_controller()
 
         if mode == "simulation":
-            controller = self.controller_factory(mock=True)
+            # Synthetic positions exist only in the in-process simulator.
+            controller = self.controller_factory(mock=True, mock_bin_positions=tuple(range(6)))
         else:
             controller = self.controller_factory(
                 port=normalized_port,
@@ -482,6 +482,8 @@ class EdgeAgent:
                     if controller is self._controller:
                         self._controller_connected = bool(controller.connected)
                         self._controller_status = status or self._controller_status
+                        if status and not status.get("sensors", {}).get("ir2", True):
+                            self._sort_needs_clear = False
                         self._controller_error = error
                         self._condition.notify_all()
                 while True:
@@ -615,6 +617,61 @@ class EdgeAgent:
     def latest_prediction(self) -> tuple[Any | None, float | None]:
         with self._condition:
             return self._prediction, self._prediction_at
+
+    async def sort_reviewed(self, category: str, manual_reviewed: bool) -> dict[str, Any]:
+        """Run one explicitly reviewed item, waiting for the firmware result."""
+        if not manual_reviewed:
+            raise ValueError("Visual review is required before sorting")
+        index = bin_index_for_category(category)
+        if not self._sort_lock.acquire(blocking=False):
+            raise ValueError("A sort is already running")
+        try:
+            with self._condition:
+                controller = self._controller
+                if (self._prediction is None or self._prediction_at is None or
+                    time.monotonic() - self._prediction_at > PREDICTION_STALE_SECONDS or
+                    not self._camera_configured or self._frame_received_at is None or
+                    time.monotonic() - self._frame_received_at > CAMERA_STALE_SECONDS):
+                    raise ValueError("A fresh camera prediction is required")
+                if self._sort_needs_clear:
+                    raise ValueError("Wait for IR2 to clear before sorting another item")
+            if controller is None or not controller.connected:
+                raise ValueError("Connect the ESP32 first")
+            status = await asyncio.to_thread(controller.status)
+            if not status.get("sensors", {}).get("ir2") or status.get("conveyor_running"):
+                raise ValueError("Place the item at IR2 with the conveyor stopped")
+            with self._condition:
+                self._sort_needs_clear = True
+            event = await asyncio.to_thread(controller.sort_run, index)
+            return {"sorting_status": "completed", "category": category, "operation": event}
+        finally:
+            self._sort_lock.release()
+
+    async def home_carousel(self, direction: int, max_steps: int) -> dict[str, Any]:
+        if not self._sort_lock.acquire(blocking=False):
+            raise ValueError("A sort is already running")
+        try:
+            with self._condition:
+                controller = self._controller
+            if controller is None or not controller.connected:
+                raise ValueError("Connect the ESP32 first")
+            return await asyncio.to_thread(controller.carousel_home_and_wait, direction, max_steps)
+        finally:
+            self._sort_lock.release()
+
+    async def stop_controller(self) -> dict[str, Any]:
+        with self._condition:
+            controller = self._controller
+        if controller is None or not controller.connected:
+            raise ValueError("Connect the ESP32 first")
+        return await asyncio.to_thread(controller.emergency_stop)
+
+    async def reset_controller(self) -> dict[str, Any]:
+        with self._condition:
+            controller = self._controller
+        if controller is None or not controller.connected:
+            raise ValueError("Connect the ESP32 first")
+        return await asyncio.to_thread(controller.reset_emergency_stop)
 
     async def submit_record(
         self,

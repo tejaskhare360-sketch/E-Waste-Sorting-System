@@ -7,11 +7,20 @@ The Edge Agent is a local FastAPI dashboard that reuses
 existing classifier periodically, monitors ESP32 status and sensors, and sends
 operator-submitted records to the existing backend API.
 
-The agent does not expose conveyor, carousel, or servo commands. ESP32 mode is
-read-only for status and sensors. Predictions never trigger hardware movement.
-Uncertain predictions remain in manual review. A `success` event is sent only
-after the operator confirms manual review and that the item was sorted
-manually; the backend then applies its normal successful-sort inventory rule.
+Predictions never trigger movement by themselves. The operator selects and
+visually confirms a category, then chooses **Run reviewed sort**. The agent
+requires a fresh prediction, IR2 active and the conveyor stopped. It waits for
+the matching firmware completion event. A new sort requires IR2 to clear.
+The record form remains available for separately submitting backend records.
+Homing, software stop and reset are available in the controller panel. Enter
+only a verified homing direction and step limit. A physical emergency stop is
+still required for safe commissioning.
+
+Before hardware sorting, measure all six `BIN_POSITION_STEPS` and the four
+servo angles in `firmware/esp32/include/Config.h`. Unset values prevent sorting.
+Verify holding current, servo travel, gate clearance and timed dwell periods
+before enabling hardware. A completed event confirms the commanded sequence,
+without physical position or object-release feedback.
 
 ## Windows setup
 

@@ -6,6 +6,7 @@ enum class MachineMode : uint8_t {
   Idle,
   CarouselMove,
   CarouselHome,
+  Sorting,
   EmergencyStop,
 };
 
