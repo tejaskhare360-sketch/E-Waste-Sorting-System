@@ -46,6 +46,7 @@ class MockTransport:
             self._estop = True
             self._mode = "estop"
             self._conveyor_running = False
+            self._carousel_position_known = False
             self._emit({"type": "event", "event": "state", "state": "estop"})
             self._ack(command_id, command)
             return
@@ -104,6 +105,7 @@ class MockTransport:
             self._ack(command_id, command)
             self._operation(command_id, command, "completed")
         elif command == "carousel.stop":
+            self._carousel_position_known = False
             self._ack(command_id, command)
         elif command == "servo.set":
             self._servo_angles[str(payload["servo"])] = payload["angle"]

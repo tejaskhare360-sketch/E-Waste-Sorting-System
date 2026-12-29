@@ -46,6 +46,7 @@ class ActuatorController {
   CarouselAction carouselAction_ = CarouselAction::Idle;
   int8_t direction_ = 1;
   uint8_t phase_ = 0;
+  bool stepperEnergized_ = false;
   uint32_t stepsRemaining_ = 0;
   uint32_t homeStepsTaken_ = 0;
   uint32_t homeMaxSteps_ = 0;

@@ -72,6 +72,10 @@ bool ActuatorController::startCarouselHome(int8_t direction,
     return false;
   }
   if (limitAlreadyActive) {
+    if (!stepperEnergized_) {
+      if (!Config::ALLOW_UNPOWERED_HOME_HOLD) return false;
+      writeStepperPhase();
+    }
     finishHome();
     return true;
   }
@@ -109,7 +113,7 @@ CarouselResult ActuatorController::updateCarousel(bool limitActive,
     }
     if (--stepsRemaining_ == 0) {
       carouselAction_ = CarouselAction::Idle;
-      deenergizeStepper();
+      // Keep the final phase energized so the tracked position can be held.
       return CarouselResult::MoveComplete;
     }
     return CarouselResult::None;
@@ -126,7 +130,8 @@ CarouselResult ActuatorController::updateCarousel(bool limitActive,
 }
 
 void ActuatorController::stopCarousel() {
-  if (carouselAction_ != CarouselAction::Idle) {
+  if (carouselAction_ != CarouselAction::Idle || stepperEnergized_) {
+    // Once outputs are released, an unobserved movement may invalidate the count.
     carouselPositionKnown_ = false;
   }
   carouselAction_ = CarouselAction::Idle;
@@ -182,6 +187,7 @@ int16_t ActuatorController::servoAngle(uint8_t servoNumber) const {
 void ActuatorController::emergencyStop() {
   stopConveyor();
   stopCarousel();
+  carouselPositionKnown_ = false;
   if (servo1Attached_) {
     servo1_.detach();
     servo1Attached_ = false;
@@ -208,12 +214,14 @@ void ActuatorController::writeStepperPhase() {
   for (uint8_t index = 0; index < 4; ++index) {
     digitalWrite(kStepperPins[index], (pattern & (1U << index)) ? HIGH : LOW);
   }
+  stepperEnergized_ = true;
 }
 
 void ActuatorController::deenergizeStepper() {
   for (uint8_t pin : kStepperPins) {
     digitalWrite(pin, LOW);
   }
+  stepperEnergized_ = false;
 }
 
 void ActuatorController::finishHome() {
@@ -221,5 +229,6 @@ void ActuatorController::finishHome() {
   stepsRemaining_ = 0;
   carouselPosition_ = 0;
   carouselPositionKnown_ = true;
-  deenergizeStepper();
+  // Retain the last driven phase if homing moved the motor. If the switch
+  // was already active, leave the existing output state unchanged.
 }

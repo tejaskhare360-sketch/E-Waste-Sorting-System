@@ -5,6 +5,14 @@
 It supports conveyor, carousel, servo, emergency-stop, status, and sensor-event
 handling. The same API can run against an in-process mock without an ESP32.
 
+`carousel_bin(index)` waits for the matching `operation` event with a completed
+result and known position before returning. Use it before starting the next
+sorting stage. Its optional `timeout` is the movement-completion timeout in
+seconds, defaulting to 240. The returned object is the operation event. A timeout,
+disconnect, or aborted operation leaves the physical outcome uncertain. Do not
+automatically proceed or retry. The lower-level `send_command` still returns
+acknowledgements and must not be used as proof of completed movement.
+
 ## Setup
 
 Use Python 3.10 or newer. From the repository root, create or activate a virtual

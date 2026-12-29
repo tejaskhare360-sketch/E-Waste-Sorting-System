@@ -13,6 +13,16 @@ That document says the mapping must be checked against the actual wiring.
 - Carousel stepping, sensor debounce, serial parsing, and LCD refresh use
   polling and elapsed-time checks; the main loop does not wait for a motor
   operation to finish.
+- After a successful move or a homing move, the final stepper phase remains
+  energized to hold the platform. Verify the motor and driver are rated for
+  continuous holding current and monitor temperature during commissioning.
+  `carousel.stop`, emergency stop, and homing timeout release the outputs.
+  After releasing an energized carousel, home it again before selecting a bin.
+- If the home switch is already active and the stepper is unpowered, homing
+  requires `ALLOW_UNPOWERED_HOME_HOLD` in `include/Config.h`. It defaults to
+  `false`. Enable it only after verifying that continuous current and possible
+  movement when the initial phase is applied are safe for the assembly.
+  Otherwise homing returns `home_hold_unavailable` and does not report ready.
 - `system.estop` latches a software stop, disables the conveyor and stepper,
   detaches the servos, lights the red LED, and enables the buzzer. Reset with
   `system.estop.reset` after both IR sensors report clear. Outputs remain
@@ -52,10 +62,34 @@ script with `--check` to verify the generated files.
 
 ## Build and upload
 
-Open this directory with PlatformIO, select the `esp32dev` environment, and
-build/upload using the project's installed PlatformIO tooling. The firmware
-uses ArduinoJson, ESP32Servo, and LiquidCrystal_I2C from the dependencies in
-`platformio.ini`.
+From this directory, use the installed PlatformIO Core CLI to build the
+`esp32dev` environment and generate the compilation database for VS Code.
+
+```sh
+pio run -e esp32dev
+pio run -e esp32dev -t compiledb
+```
+
+If `pio` is not on your PATH, use `python -m platformio` with the Python
+interpreter that has PlatformIO installed. For this repository's existing
+macOS/Linux virtual environment, from `firmware/esp32` that is
+`../../.venv/bin/python -m platformio`.
+
+Open the **repository root** in VS Code with the Microsoft C/C++ extension.
+The workspace settings use the generated `compile_commands.json` for Arduino,
+ESP32 and library include paths. Regenerate it after changing dependencies,
+`platformio.ini`, or moving the project. The database contains local paths and
+is intentionally ignored by Git. Reload the VS Code window if IntelliSense
+has not picked it up yet.
+
+This project does not use CMake. Workspace settings turn off automatic CMake
+configuration. If a CMake executable error persists, check VS Code's user and
+workspace settings for an empty `cmake.cmakePath`, remove that override, and
+verify CMake Tools is disabled for this workspace. No CMake installation is
+needed for the firmware build.
+
+The firmware uses ArduinoJson, ESP32Servo, and LiquidCrystal_I2C from the
+dependencies in `platformio.ini`.
 
 ## Serial protocol
 

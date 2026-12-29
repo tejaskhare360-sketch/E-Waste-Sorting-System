@@ -143,6 +143,7 @@ class Esp32Controller:
         self._write_lock = threading.Lock()
         self._events: queue.Queue[Dict[str, Any]] = queue.Queue()
         self._pending: Dict[int, queue.Queue[Any]] = {}
+        self._operation_waiters: Dict[int, tuple[str, queue.Queue[Any]]] = {}
         self._status_waiter: Optional[queue.Queue[Any]] = None
         self._sensor_state: Dict[str, Optional[bool]] = {
             "ir1": None,
@@ -249,8 +250,20 @@ class Esp32Controller:
         return self.send_command("carousel.move", timeout=timeout, steps=steps)
 
     def carousel_bin(self, index: int, *, timeout: Optional[float] = None) -> Dict[str, Any]:
-        """Request a calibrated logical bin explicitly. Never called by AI predictions."""
-        return self.send_command("carousel.bin", timeout=timeout, bin=index)
+        """Select a bin and return its completed operation event before proceeding."""
+        return self.carousel_bin_and_wait(index, timeout=240.0 if timeout is None else timeout)
+
+    def carousel_bin_and_wait(self, index: int, *, timeout: float = 240.0) -> Dict[str, Any]:
+        """Select a bin and wait for its matching successful operation event.
+
+        The timeout covers movement after acknowledgement. A timeout or
+        disconnect leaves the physical outcome unknown and must not be retried
+        automatically.
+        """
+        if timeout <= 0:
+            raise ValueError("timeout must be positive")
+        payload = validate_command("carousel.bin", {"bin": index})
+        return self._request(payload, self.command_timeout, operation_timeout=timeout)
 
     def carousel_home(
         self,
@@ -324,7 +337,7 @@ class Esp32Controller:
                 serial_port.close()
             except Exception:
                 LOGGER.debug("Ignoring serial close error", exc_info=True)
-            self._fail_pending(ConnectionUnavailable("Controller client closed"))
+        self._fail_pending(ConnectionUnavailable("Controller client closed"))
 
         if self._reader_thread is not None:
             self._reader_thread.join(timeout=1.0)
@@ -336,7 +349,10 @@ class Esp32Controller:
     def __exit__(self, exc_type: object, exc_value: object, traceback: object) -> None:
         self.close()
 
-    def _request(self, payload: Dict[str, Any], timeout: float) -> Dict[str, Any]:
+    def _request(
+        self, payload: Dict[str, Any], timeout: float, *,
+        operation_timeout: Optional[float] = None,
+    ) -> Dict[str, Any]:
         self.start()
         if not self.mock:
             self.connect(self.connection_timeout)
@@ -344,6 +360,7 @@ class Esp32Controller:
         request_id = self._allocate_id()
         payload["id"] = request_id
         waiter: queue.Queue[Any] = queue.Queue(maxsize=1)
+        operation_waiter: queue.Queue[Any] = queue.Queue(maxsize=1)
         is_status = payload["cmd"] == "system.status"
 
         with self._condition:
@@ -359,6 +376,8 @@ class Esp32Controller:
             if not self.mock and serial_port is None:
                 self._remove_waiter(request_id, waiter, is_status)
                 raise ConnectionUnavailable("ESP32 disconnected before command send")
+            if operation_timeout is not None:
+                self._operation_waiters[request_id] = (payload["cmd"], operation_waiter)
 
         try:
             if self.mock:
@@ -384,8 +403,26 @@ class Esp32Controller:
                 raise CommandTimeout(
                     f"Timed out waiting for {payload['cmd']} response"
                 ) from exc
+            if isinstance(response, BaseException):
+                raise response
+            if response.get("type") == "error":
+                raise CommandRejected(response)
+            if operation_timeout is not None:
+                try:
+                    event = operation_waiter.get(timeout=operation_timeout)
+                except queue.Empty as exc:
+                    raise CommandTimeout(
+                        f"Timed out waiting for {payload['cmd']} completion; position unknown"
+                    ) from exc
+                if isinstance(event, BaseException):
+                    raise event
+                if event.get("result") != "completed" or not event.get("position_known"):
+                    raise ControllerError(f"Carousel operation did not complete: {event}")
+                return event
         finally:
             self._remove_waiter(request_id, waiter, is_status)
+            with self._condition:
+                self._operation_waiters.pop(request_id, None)
 
         if isinstance(response, BaseException):
             raise response
@@ -471,6 +508,14 @@ class Esp32Controller:
 
         with self._condition:
             message_id = message.get("id")
+            if (message_type == "event" and message.get("event") == "operation"
+                    and type(message_id) is int):
+                operation = self._operation_waiters.get(message_id)
+                if operation is not None and message.get("cmd") == operation[0]:
+                    try:
+                        operation[1].put_nowait(message)
+                    except queue.Full:
+                        pass
             if isinstance(message_id, int) and not isinstance(message_id, bool):
                 waiter = self._pending.get(message_id)
             elif message_type == "status":
@@ -524,6 +569,7 @@ class Esp32Controller:
         with self._condition:
             waiters = list(self._pending.values())
             self._pending.clear()
+            waiters.extend(waiter for _, waiter in self._operation_waiters.values())
             if self._status_waiter is not None:
                 waiters.append(self._status_waiter)
                 self._status_waiter = None

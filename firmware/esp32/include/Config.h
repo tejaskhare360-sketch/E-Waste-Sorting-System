@@ -43,6 +43,10 @@ constexpr uint32_t STEPPER_INTERVAL_US = 2000;
 constexpr int32_t MAX_CAROUSEL_COMMAND_STEPS = 100000;
 constexpr uint32_t MAX_CAROUSEL_HOME_STEPS = 100000;
 
+// Enable only after confirming the driver and motor tolerate continuous hold
+// current and initial phase alignment at the home switch is safe.
+constexpr bool ALLOW_UNPOWERED_HOME_HOLD = false;
+
 // Logical order follows README.md. Set all six signed half-step offsets
 // relative to the home switch only after measuring the physical carousel.
 constexpr uint8_t BIN_COUNT = BinLayout::COUNT;

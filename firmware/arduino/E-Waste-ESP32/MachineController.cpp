@@ -176,6 +176,7 @@ void MachineController::handleCommand(const Command& command) {
       mode_ = MachineMode::Idle;
       return;
     }
+    actuators_.stopCarousel();
     protocol_.sendAck(command);
     return;
   }
@@ -196,7 +197,8 @@ void MachineController::handleCommand(const Command& command) {
     const bool started = actuators_.startCarouselHome(
         command.direction, command.maxSteps, sensors_.snapshot().limitActive);
     if (!started) {
-      protocol_.sendError(command, "busy", "Carousel is already active");
+      protocol_.sendError(command, "home_hold_unavailable",
+                          "Unpowered home hold requires hardware approval");
       return;
     }
     if (actuators_.carouselBusy()) {

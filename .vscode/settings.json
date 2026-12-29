@@ -1,0 +1,10 @@
+{
+  "C_Cpp.default.compileCommands": "${workspaceFolder}/firmware/esp32/compile_commands.json",
+  "C_Cpp.default.configurationProvider": "",
+  "C_Cpp.default.includePath": [
+    "${workspaceFolder}/firmware/esp32/include",
+    "${workspaceFolder}/firmware/esp32/src"
+  ],
+  "cmake.configureOnOpen": false,
+  "cmake.configureOnEdit": false
+}
