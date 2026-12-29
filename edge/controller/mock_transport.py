@@ -25,6 +25,8 @@ class MockTransport:
         self._sensors: Dict[str, bool] = {"ir1": False, "ir2": False, "limit": False}
         self._carousel_position = 0
         self._carousel_position_known = False
+        self._capturing = False
+        self._captured: Dict[int, int] = {}
         self._servo_angles: Dict[str, Optional[int]] = {"1": None, "2": None}
 
     def start(self) -> None:
@@ -83,6 +85,31 @@ class MockTransport:
         if command == "conveyor.start":
             self._conveyor_running = True
             self._ack(command_id, command)
+        elif command.startswith("calibration."):
+            if command == "calibration.cancel":
+                self._capturing = False
+                self._captured.clear()
+            elif not self._carousel_position_known:
+                self._error(command_id, command, "position_unknown", "Home carousel before calibration")
+                return
+            elif command == "calibration.begin":
+                self._capturing = True
+                self._captured.clear()
+                self._conveyor_running = False
+            elif command == "calibration.capture":
+                index = payload["bin"]
+                if not self._capturing or any(k != index and v == self._carousel_position for k, v in self._captured.items()):
+                    self._error(command_id, command, "capture_failed", "Capture a distinct position")
+                    return
+                self._captured[index] = self._carousel_position
+            elif command == "calibration.save":
+                if not self._capturing or len(self._captured) != len(BIN_CATEGORIES):
+                    self._error(command_id, command, "save_failed", "Capture all six positions")
+                    return
+                self._bin_positions = tuple(self._captured[i] for i in range(len(BIN_CATEGORIES)))
+                self._capturing = False
+                self._captured.clear()
+            self._ack(command_id, command)
         elif command == "carousel.move":
             self._ack(command_id, command)
             if self._carousel_position_known:
@@ -102,11 +129,15 @@ class MockTransport:
                 self._ack(command_id, command)
                 self._operation(command_id, command, "completed")
         elif command == "carousel.home":
+            self._capturing = False
+            self._captured.clear()
             self._carousel_position = 0
             self._carousel_position_known = True
             self._ack(command_id, command)
             self._operation(command_id, command, "completed")
         elif command == "carousel.stop":
+            self._capturing = False
+            self._captured.clear()
             self._carousel_position_known = False
             self._ack(command_id, command)
         elif command == "servo.set":
@@ -142,6 +173,9 @@ class MockTransport:
                 "busy": False,
                 "homing": False,
                 "position_known": self._carousel_position_known,
+                "calibrated": self._bin_positions is not None,
+                "calibrating": self._capturing,
+                "captured_mask": sum(1 << i for i in self._captured),
                 **(
                     {"position_steps": self._carousel_position}
                     if self._carousel_position_known

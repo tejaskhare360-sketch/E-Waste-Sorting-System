@@ -43,10 +43,6 @@ constexpr uint32_t STEPPER_INTERVAL_US = 2000;
 constexpr int32_t MAX_CAROUSEL_COMMAND_STEPS = 100000;
 constexpr uint32_t MAX_CAROUSEL_HOME_STEPS = 100000;
 
-// Enable only after confirming the driver and motor tolerate continuous hold
-// current and initial phase alignment at the home switch is safe.
-constexpr bool ALLOW_UNPOWERED_HOME_HOLD = false;
-
 // Measure installed servo travel before enabling automatic sorting.
 constexpr int16_t DIVERTER_REST = -1;
 constexpr int16_t DIVERTER_PUSH = -1;

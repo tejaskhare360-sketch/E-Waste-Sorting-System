@@ -68,6 +68,12 @@ class HomeRequest(StrictRequest):
     max_steps: int = Field(ge=1, le=100000)
 
 
+class CalibrationRequest(StrictRequest):
+    action: Literal["begin", "capture", "save", "cancel", "jog", "select"]
+    bin: int | None = Field(default=None, ge=0, le=5)
+    steps: int | None = Field(default=None, ge=-100000, le=100000)
+
+
 class AgentStatus(BaseModel):
     machine: dict
     camera: dict

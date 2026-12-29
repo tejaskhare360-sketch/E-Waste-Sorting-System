@@ -17,7 +17,7 @@ import cv2
 import httpx
 import numpy as np
 
-from edge.controller import Esp32Controller
+from edge.controller import CommandRejected, Esp32Controller
 from edge.bin_layout import bin_index_for_category
 from edge.vision.ip_webcam import AndroidIpWebcam
 
@@ -642,7 +642,13 @@ class EdgeAgent:
                 raise ValueError("Place the item at IR2 with the conveyor stopped")
             with self._condition:
                 self._sort_needs_clear = True
-            event = await asyncio.to_thread(controller.sort_run, index)
+            try:
+                event = await asyncio.to_thread(controller.sort_run, index)
+            except CommandRejected:
+                # A rejected command did not start a sorting cycle.
+                with self._condition:
+                    self._sort_needs_clear = False
+                raise
             return {"sorting_status": "completed", "category": category, "operation": event}
         finally:
             self._sort_lock.release()
@@ -656,6 +662,30 @@ class EdgeAgent:
             if controller is None or not controller.connected:
                 raise ValueError("Connect the ESP32 first")
             return await asyncio.to_thread(controller.carousel_home_and_wait, direction, max_steps)
+        finally:
+            self._sort_lock.release()
+
+    async def calibrate_carousel(self, action: str, bin: int | None, steps: int | None) -> dict[str, Any]:
+        if not self._sort_lock.acquire(blocking=False):
+            raise ValueError("A carousel operation is already running")
+        try:
+            with self._condition:
+                controller = self._controller
+            if controller is None or not controller.connected:
+                raise ValueError("Connect the ESP32 first")
+            if action == "jog":
+                if steps is None or steps == 0:
+                    raise ValueError("Enter a nonzero measured jog step count")
+                return await asyncio.to_thread(controller.carousel_jog_and_wait, steps)
+            if action == "select":
+                if bin is None:
+                    raise ValueError("Select a bin")
+                return await asyncio.to_thread(controller.carousel_bin, bin)
+            if action == "capture":
+                if bin is None:
+                    raise ValueError("Select a bin to capture")
+                return await asyncio.to_thread(controller.send_command, "calibration.capture", bin=bin)
+            return await asyncio.to_thread(controller.send_command, f"calibration.{action}")
         finally:
             self._sort_lock.release()
 

@@ -71,15 +71,10 @@ bool ActuatorController::startCarouselHome(int8_t direction,
       (direction != -1 && direction != 1) || maxSteps == 0) {
     return false;
   }
-  if (limitAlreadyActive) {
-    if (!stepperEnergized_) {
-      if (!Config::ALLOW_UNPOWERED_HOME_HOLD) return false;
-      writeStepperPhase();
-    }
-    finishHome();
-    return true;
-  }
-  direction_ = direction;
+  // Approach the switch from the same direction even if it starts pressed.
+  homeDirection_ = direction;
+  homeReleasing_ = limitAlreadyActive;
+  direction_ = homeReleasing_ ? -direction : direction;
   homeStepsTaken_ = 0;
   homeMaxSteps_ = maxSteps;
   carouselPositionKnown_ = false;
@@ -94,7 +89,11 @@ CarouselResult ActuatorController::updateCarousel(bool limitActive,
     return CarouselResult::None;
   }
 
-  if (carouselAction_ == CarouselAction::Home && limitActive) {
+  if (carouselAction_ == CarouselAction::Home && homeReleasing_ && !limitActive) {
+    homeReleasing_ = false;
+    direction_ = homeDirection_;
+  }
+  if (carouselAction_ == CarouselAction::Home && !homeReleasing_ && limitActive) {
     finishHome();
     return CarouselResult::HomeComplete;
   }

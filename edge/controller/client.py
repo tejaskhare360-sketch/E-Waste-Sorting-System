@@ -22,6 +22,10 @@ _COMMAND_PARAMETERS = {
     "carousel.move": {"steps"},
     "carousel.bin": {"bin"},
     "sort.run": {"bin"},
+    "calibration.begin": set(),
+    "calibration.capture": {"bin"},
+    "calibration.save": set(),
+    "calibration.cancel": set(),
     "carousel.home": {"direction", "max_steps"},
     "carousel.stop": set(),
     "servo.set": {"servo", "angle"},
@@ -69,7 +73,7 @@ def validate_command(command: str, parameters: Mapping[str, Any]) -> Dict[str, A
         raise ValueError(f"Invalid parameters for {command}: {'; '.join(details)}")
 
     checked = dict(parameters)
-    if command in ("carousel.bin", "sort.run"):
+    if command in ("carousel.bin", "sort.run", "calibration.capture"):
         index = checked["bin"]
         if type(index) is not int or not 0 <= index < len(BIN_CATEGORIES):
             raise ValueError("bin must be an integer in the range 0..5")
@@ -249,6 +253,10 @@ class Esp32Controller:
         self, steps: int, *, timeout: Optional[float] = None
     ) -> Dict[str, Any]:
         return self.send_command("carousel.move", timeout=timeout, steps=steps)
+
+    def carousel_jog_and_wait(self, steps: int) -> Dict[str, Any]:
+        payload = validate_command("carousel.move", {"steps": steps})
+        return self._request(payload, self.command_timeout, operation_timeout=240.0)
 
     def carousel_bin(self, index: int, *, timeout: Optional[float] = None) -> Dict[str, Any]:
         """Select a bin and return its completed operation event before proceeding."""

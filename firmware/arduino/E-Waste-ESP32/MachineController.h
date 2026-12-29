@@ -3,6 +3,7 @@
 #include <Arduino.h>
 
 #include "ActuatorController.h"
+#include "CarouselCalibration.h"
 #include "MachineTypes.h"
 #include "SensorMonitor.h"
 #include "SerialProtocol.h"
@@ -28,6 +29,7 @@ class MachineController {
 
   SensorMonitor sensors_;
   ActuatorController actuators_;
+  CarouselCalibration calibration_;
   SerialProtocol protocol_;
   StatusDisplay display_;
 

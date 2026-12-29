@@ -50,6 +50,8 @@ class ActuatorController {
   uint32_t stepsRemaining_ = 0;
   uint32_t homeStepsTaken_ = 0;
   uint32_t homeMaxSteps_ = 0;
+  bool homeReleasing_ = false;
+  int8_t homeDirection_ = 1;
   uint32_t lastStepAtUs_ = 0;
   int64_t carouselPosition_ = 0;
   bool carouselPositionKnown_ = false;

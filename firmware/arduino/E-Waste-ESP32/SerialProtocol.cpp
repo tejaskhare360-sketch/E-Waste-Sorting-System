@@ -187,8 +187,9 @@ void SerialProtocol::sendStatus(MachineMode mode,
                                 bool carouselHoming,
                                 int64_t carouselPosition,
                                 bool carouselPositionKnown,
-                                int16_t servo1Angle, int16_t servo2Angle) {
-  StaticJsonDocument<384> document;
+                                int16_t servo1Angle, int16_t servo2Angle,
+                                bool calibrated, bool capturing, uint8_t capturedMask) {
+  StaticJsonDocument<512> document;
   document["type"] = "status";
   document["mode"] = modeName(mode);
   document["estop"] = mode == MachineMode::EmergencyStop;
@@ -201,6 +202,9 @@ void SerialProtocol::sendStatus(MachineMode mode,
   carousel["busy"] = carouselBusy;
   carousel["homing"] = carouselHoming;
   carousel["position_known"] = carouselPositionKnown;
+  carousel["calibrated"] = calibrated;
+  carousel["calibrating"] = capturing;
+  carousel["captured_mask"] = capturedMask;
   if (carouselPositionKnown) carousel["position_steps"] = carouselPosition;
   JsonObject servos = document.createNestedObject("servos");
   if (servo1Angle >= 0) servos["1"] = servo1Angle;

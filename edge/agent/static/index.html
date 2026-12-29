@@ -107,6 +107,16 @@
         <button id="home-carousel">Home carousel</button>
         <button id="stop-machine" class="danger">Emergency stop</button>
         <button id="reset-machine">Reset software stop</button>
+        <h3>Carousel calibration</h3>
+        <p class="small">Home first. Begin calibration, jog to each measured bin alignment, capture each bin, then save.</p>
+        <button id="cal-begin">Begin calibration</button>
+        <label>Relative half-steps <input id="jog-steps" type="number" min="-100000" max="100000"></label>
+        <button id="cal-jog">Jog carousel</button>
+        <label>Bin <select id="cal-bin"><option value="0">PCBs</option><option value="1">Wires</option><option value="2">Cells and Batteries</option><option value="3">Plastic Scrap</option><option value="4">Scrap Metals</option><option value="5">Others</option></select></label>
+        <button id="cal-capture">Capture alignment</button>
+        <button id="cal-save">Save six positions</button>
+        <button id="cal-cancel">Cancel calibration</button>
+        <button id="cal-select">Test bin position</button>
       </section>
 
       <section>
@@ -213,6 +223,19 @@
       $('sorting-completed').required = successful;
       $('manual-reviewed').required = successful;
     };
+    for (const action of ['begin', 'jog', 'capture', 'save', 'cancel', 'select']) {
+      $('cal-' + action).onclick = async () => {
+        const body = {action};
+        if (action === 'jog') {
+          const steps = Number($('jog-steps').value);
+          if (!Number.isInteger(steps) || !steps || Math.abs(steps) > 100000) return showMessage('Enter a measured nonzero jog.', true);
+          body.steps = steps;
+        }
+        if (action === 'capture' || action === 'select') body.bin = Number($('cal-bin').value);
+        try { await api('/api/carousel/calibration', 'POST', body); showMessage(`Carousel ${action} completed.`); }
+        catch (error) { showMessage(error.message, true); }
+      };
+    }
     $('home-carousel').onclick = async () => {
       const direction = Number($('home-direction').value);
       const max_steps = Number($('home-steps').value);

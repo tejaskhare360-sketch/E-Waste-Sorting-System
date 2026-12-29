@@ -9,6 +9,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import cv2
+from edge.controller import CommandRejected
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, StreamingResponse
 
@@ -23,6 +24,7 @@ from .schemas import (
     SortingRecordRequest,
     SortRequest,
     HomeRequest,
+    CalibrationRequest,
 )
 
 LOGGER = logging.getLogger(__name__)
@@ -168,6 +170,8 @@ def create_app(agent: EdgeAgent | None = None) -> FastAPI:
     async def sort_item(payload: SortRequest) -> dict:
         try:
             return await runtime.sort_reviewed(payload.category.value, payload.manual_reviewed)
+        except CommandRejected as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         except Exception as exc:
@@ -178,10 +182,21 @@ def create_app(agent: EdgeAgent | None = None) -> FastAPI:
     async def home_controller(payload: HomeRequest) -> dict:
         try:
             return await runtime.home_carousel(payload.direction, payload.max_steps)
+        except CommandRejected as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         except Exception as exc:
             raise HTTPException(status_code=503, detail="Homing failed or outcome is unknown.") from exc
+
+    @application.post("/api/carousel/calibration")
+    async def calibrate_carousel(payload: CalibrationRequest) -> dict:
+        try:
+            return await runtime.calibrate_carousel(payload.action, payload.bin, payload.steps)
+        except (CommandRejected, ValueError) as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail="Carousel outcome is unknown; inspect before retrying.") from exc
 
     @application.post("/api/controller/estop")
     async def stop_controller() -> dict:

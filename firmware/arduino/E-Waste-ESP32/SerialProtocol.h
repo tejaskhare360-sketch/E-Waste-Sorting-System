@@ -23,7 +23,8 @@ class SerialProtocol {
                   bool conveyorRunning, bool carouselBusy,
                   bool carouselHoming, int64_t carouselPosition,
                   bool carouselPositionKnown, int16_t servo1Angle,
-                  int16_t servo2Angle);
+                  int16_t servo2Angle, bool calibrated, bool capturing,
+                  uint8_t capturedMask);
 
  private:
   void writeDocument(JsonDocument& document);

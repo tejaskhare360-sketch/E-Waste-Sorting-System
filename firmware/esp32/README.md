@@ -18,11 +18,8 @@ That document says the mapping must be checked against the actual wiring.
   continuous holding current and monitor temperature during commissioning.
   `carousel.stop`, emergency stop, and homing timeout release the outputs.
   After releasing an energized carousel, home it again before selecting a bin.
-- If the home switch is already active and the stepper is unpowered, homing
-  requires `ALLOW_UNPOWERED_HOME_HOLD` in `include/Config.h`. It defaults to
-  `false`. Enable it only after verifying that continuous current and possible
-  movement when the initial phase is applied are safe for the assembly.
-  Otherwise homing returns `home_hold_unavailable` and does not report ready.
+- Homing backs away from an already-active switch, then approaches it again.
+  The supplied step limit covers both legs. A stuck switch times out.
 - `system.estop` latches a software stop, disables the conveyor and stepper,
   detaches the servos, lights the red LED, and enables the buzzer. Reset with
   `system.estop.reset` after both IR sensors report clear. Outputs remain
@@ -119,3 +116,20 @@ Example sensor event:
 Commands receive `{"type":"ack",...}` or `{"type":"error",...}`. Carousel
 commands also produce a later `{"type":"event","event":"operation",...}`
 with `result` set to `completed`, `failed`, or `aborted`.
+
+## Carousel calibration
+
+Use the Edge Agent carousel panel with the machine clear and a physical stop
+available. Verify switch polarity, home direction, driver supply and safe travel
+before moving. Home with a verified direction and maximum step count. Begin
+calibration, then jog in small measured half-step increments to align each
+physical bin with the opening. Capture its logical bin index at that position.
+Repeat for all six bins and save. The ESP32 stores the validated offsets in NVS;
+`system.status` reports `carousel.calibrated`, `calibrating`, `captured_mask`
+and the current `position_steps` when known. Test each bin using the panel.
+Cancel discards staging without replacing the saved layout. Emergency stop,
+stop and rehoming discard staging. Rehome after power loss or a stop.
+
+Servo angles remain separately unconfigured until measured. Sorting requires
+those angles in `Config.h` and a stopped conveyor with IR2 active. No physical
+calibration or movement is verified by the firmware build.

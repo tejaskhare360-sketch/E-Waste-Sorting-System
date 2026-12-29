@@ -17,24 +17,13 @@ bool servoLayoutCalibrated() {
   return true;
 }
 
-bool binLayoutCalibrated() {
-  for (uint8_t i = 0; i < Config::BIN_COUNT; ++i) {
-    const int32_t position = Config::BIN_POSITION_STEPS[i];
-    if (position == Config::UNCALIBRATED_BIN_POSITION ||
-        position < -Config::MAX_CAROUSEL_COMMAND_STEPS ||
-        position > Config::MAX_CAROUSEL_COMMAND_STEPS) return false;
-    for (uint8_t j = 0; j < i; ++j) {
-      if (position == Config::BIN_POSITION_STEPS[j]) return false;
-    }
-  }
-  return true;
-}
 }  // namespace
 
 void MachineController::begin() {
   protocol_.begin();
   sensors_.begin();
   actuators_.begin();
+  calibration_.begin();
   display_.begin();
   mode_ = MachineMode::Idle;
   actuators_.setIndicators(true, false);
@@ -49,7 +38,7 @@ void MachineController::update() {
     // Restore the conveyor's entry/camera behavior on debounced edges.
     // IR2 takes priority if both sensors become active together.
     if (mode_ != MachineMode::EmergencyStop && events[index].active) {
-      if (!sortActive_ && strcmp(events[index].name, "ir1") == 0 &&
+      if (!sortActive_ && !calibration_.capturing() && strcmp(events[index].name, "ir1") == 0 &&
           !sensors_.snapshot().ir2Active) {
         actuators_.startConveyor();
       } else if (strcmp(events[index].name, "ir2") == 0) {
@@ -84,6 +73,7 @@ void MachineController::handleCommand(const Command& command) {
   if (strcmp(command.name, "system.estop") == 0) {
     if (mode_ != MachineMode::EmergencyStop) {
       actuators_.emergencyStop();
+      calibration_.cancel();
       abortOperation("estop");
       sortActive_ = false;
       sortStage_ = 0;
@@ -122,9 +112,40 @@ void MachineController::handleCommand(const Command& command) {
 
   if (rejectIfStopped(command)) return;
 
+  if (strncmp(command.name, "calibration.", 12) == 0) {
+    if (mode_ != MachineMode::Idle) {
+      protocol_.sendError(command, "busy", "Wait for carousel motion to finish");
+      return;
+    }
+    if (strcmp(command.name, "calibration.cancel") == 0) {
+      calibration_.cancel();
+    } else if (!actuators_.carouselPositionKnown()) {
+      protocol_.sendError(command, "position_unknown", "Home carousel before calibration");
+      return;
+    } else if (strcmp(command.name, "calibration.begin") == 0) {
+      actuators_.stopConveyor();
+      calibration_.start();
+    } else if (strcmp(command.name, "calibration.capture") == 0) {
+      if (!command.hasBin || !calibration_.capture(command.bin, actuators_.carouselPosition())) {
+        protocol_.sendError(command, "capture_failed", "Begin calibration and select a distinct in-range position");
+        return;
+      }
+    } else if (strcmp(command.name, "calibration.save") == 0) {
+      if (!calibration_.save()) {
+        protocol_.sendError(command, "save_failed", "Capture six distinct positions and check storage");
+        return;
+      }
+    } else {
+      protocol_.sendError(command, "unknown_command", "Unknown calibration command");
+      return;
+    }
+    protocol_.sendAck(command);
+    return;
+  }
+
   if (strcmp(command.name, "conveyor.start") == 0) {
-    if (sortActive_) {
-      protocol_.sendError(command, "busy", "Sorting is active");
+    if (sortActive_ || calibration_.capturing()) {
+      protocol_.sendError(command, "busy", "Sorting or calibration is active");
       return;
     }
     actuators_.startConveyor();
@@ -141,7 +162,11 @@ void MachineController::handleCommand(const Command& command) {
       protocol_.sendError(command, "busy", "Carousel is already active");
       return;
     }
-    if (!binLayoutCalibrated()) {
+    if (calibration_.capturing()) {
+      protocol_.sendError(command, "calibration_active", "Save or cancel calibration first");
+      return;
+    }
+    if (!calibration_.calibrated()) {
       protocol_.sendError(command, "bins_uncalibrated", "Bin positions require calibration");
       return;
     }
@@ -157,7 +182,7 @@ void MachineController::handleCommand(const Command& command) {
       protocol_.sendError(command, "position_unknown", "Home carousel before selecting a bin");
       return;
     }
-    const int64_t delta = static_cast<int64_t>(Config::BIN_POSITION_STEPS[command.bin]) -
+    const int64_t delta = static_cast<int64_t>(calibration_.position(command.bin)) -
                           actuators_.carouselPosition();
     if (delta < -Config::MAX_CAROUSEL_COMMAND_STEPS ||
         delta > Config::MAX_CAROUSEL_COMMAND_STEPS) {
@@ -208,6 +233,7 @@ void MachineController::handleCommand(const Command& command) {
       protocol_.sendError(command, "busy", "Use emergency stop to abort sorting");
       return;
     }
+    calibration_.cancel();
     if (isCarouselOperation(mode_)) {
       actuators_.stopCarousel();
       protocol_.sendAck(command);
@@ -233,18 +259,18 @@ void MachineController::handleCommand(const Command& command) {
       protocol_.sendError(command, "busy", "Carousel is already active");
       return;
     }
+    calibration_.cancel();
     const bool started = actuators_.startCarouselHome(
         command.direction, command.maxSteps, sensors_.snapshot().limitActive);
     if (!started) {
-      protocol_.sendError(command, "home_hold_unavailable",
-                          "Unpowered home hold requires hardware approval");
+      protocol_.sendError(command, "home_failed", "Carousel could not start homing");
       return;
     }
     if (actuators_.carouselBusy()) {
       mode_ = MachineMode::CarouselHome;
       beginOperation(command);
     } else {
-      // The switch was already active, so homing completed without motion.
+      // Defensive handling if homing completes immediately.
       activeOperation_ = command;
       protocol_.sendAck(command);
       finishOperation(CarouselResult::HomeComplete);
@@ -280,7 +306,8 @@ void MachineController::sendStatus() {
       mode_, sensors_.snapshot(), actuators_.conveyorRunning(),
       actuators_.carouselBusy(), actuators_.carouselHoming(),
       actuators_.carouselPosition(), actuators_.carouselPositionKnown(),
-      actuators_.servoAngle(1), actuators_.servoAngle(2));
+      actuators_.servoAngle(1), actuators_.servoAngle(2), calibration_.calibrated(),
+      calibration_.capturing(), calibration_.capturedMask());
 }
 
 void MachineController::updateOutputsAndDisplay(uint32_t nowMs) {
